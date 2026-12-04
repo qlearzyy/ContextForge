@@ -1,0 +1,21 @@
+{
+  "name": "contextforge",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "build": "npm run build --workspace @contextforge/engine && npm run build --workspace @contextforge/cli && npm run build --workspace @contextforge/mcp && npm run build --workspace @contextforge/obsidian",
+    "test": "npm test --workspace @contextforge/engine && npm test --workspace @contextforge/cli && npm test --workspace @contextforge/mcp && npm test --workspace @contextforge/obsidian",
+    "benchmark": "npm run build --workspace @contextforge/engine && node benchmarks/retrieval.mjs",
+    "benchmark:semantic": "npm run build --workspace @contextforge/engine && node benchmarks/semantic-retrieval.mjs",
+    "benchmark:mcp": "npm run build --workspace @contextforge/engine && npm run build --workspace @contextforge/mcp && node packages/mcp/bench/stdio.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "typescript": "^5.9.3"
+  }
+}

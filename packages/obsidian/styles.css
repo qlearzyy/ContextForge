@@ -1,0 +1,110 @@
+.cf-panel {
+  container-type: inline-size;
+  height: 100%;
+  overflow: auto;
+  padding: var(--size-4-3);
+}
+.cf-header, .cf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+.cf-header h2, .cf-results h3 {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+}
+.cf-status, .cf-message, .cf-meta, .cf-heading {
+  margin: var(--size-4-2) 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+.cf-control {
+  display: grid;
+  gap: var(--size-2-2);
+  min-width: 0;
+  font-size: var(--font-ui-small);
+}
+.cf-control textarea { resize: vertical; }
+.cf-control :is(input, select, textarea) { width: 100%; }
+.cf-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--size-4-2);
+  margin: var(--size-4-2) 0;
+}
+.cf-search-action {
+  align-self: end;
+}
+.cf-search-action button { width: 100%; }
+.cf-actions { justify-content: start; }
+.cf-actions button { min-height: var(--input-height); }
+.cf-error { color: var(--text-error); }
+.cf-message:empty { display: none; }
+.cf-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--size-4-2);
+  margin: var(--size-4-3) 0;
+}
+.cf-metrics div {
+  padding: var(--size-4-2);
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+}
+.cf-metrics dt {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+.cf-metrics dd {
+  margin: var(--size-2-2) 0 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cf-warning, .cf-excerpt, .cf-mcp {
+  margin: var(--size-4-3) 0;
+  padding: var(--size-4-2);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  overflow-wrap: anywhere;
+}
+.cf-warning { border-inline-start: var(--size-4-1) solid var(--text-warning); }
+.cf-warning h3 { color: var(--text-warning); }
+.cf-warning p, .cf-mcp p {
+  margin: var(--size-4-2) 0;
+  font-size: var(--font-ui-small);
+}
+.cf-citation {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: var(--input-height);
+  padding: var(--size-2-2) var(--size-4-2);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cf-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+}
+.cf-why {
+  padding-inline-start: var(--size-4-4);
+  font-size: var(--font-ui-small);
+}
+.cf-panel summary { cursor: pointer; }
+.cf-setting-lines textarea {
+  width: min(100%, 22em);
+  min-height: 5em;
+}
+@container (max-width: 245px) {
+  .cf-controls { grid-template-columns: minmax(0, 1fr); }
+  .cf-metrics { grid-template-columns: minmax(0, 1fr); }
+  .cf-citation { font-size: var(--font-ui-small); }
+}

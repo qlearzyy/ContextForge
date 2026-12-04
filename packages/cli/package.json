@@ -1,0 +1,17 @@
+{
+  "name": "@contextforge/cli",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "contextforge": "./bin/contextforge.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@contextforge/engine": "0.1.0"
+  }
+}

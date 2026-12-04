@@ -1,0 +1,40 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        node: ['22.20.0', '26']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Fetch verified CPU model
+        if: matrix.node == '22.20.0'
+        run: node packages/cli/bin/contextforge.js model download --model-dir ".contextforge/ci-model"
+      - name: Regression and Obsidian worker tests with CPU inference
+        if: matrix.node == '22.20.0'
+        env:
+          CONTEXTFORGE_TEST_MODEL_DIR: ${{ github.workspace }}/.contextforge/ci-model
+        run: node --test "packages/*/test/*.test.mjs"
+      - name: Regression and Obsidian worker tests
+        if: matrix.node != '22.20.0'
+        run: node --test "packages/*/test/*.test.mjs"
