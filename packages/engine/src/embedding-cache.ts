@@ -75,7 +75,7 @@ export async function readEmbeddings(
 export async function writeEmbeddings(
   path: string, header: Buffer, vectors: ReadonlyMap<string, Float32Array>, dimensions: number,
 ): Promise<void> {
-  async function* records() {
+  function* records() {
     yield header;
     for (const [key, values] of vectors) {
       const record = Buffer.allocUnsafe(32 + dimensions * 4);

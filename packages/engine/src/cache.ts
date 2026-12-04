@@ -87,7 +87,7 @@ export async function writeCache(
   await writeAtomic(path, JSON.stringify({ version, sourceRoot, files }) + "\n");
 }
 
-export async function writeAtomic(path: string, data: string | AsyncIterable<Uint8Array>): Promise<void> {
+export async function writeAtomic(path: string, data: string | Iterable<Uint8Array> | AsyncIterable<Uint8Array>): Promise<void> {
   const tempPath = path + "." + randomUUID() + ".tmp";
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   try {

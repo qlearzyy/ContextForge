@@ -24,6 +24,10 @@ export const modes = { keyword: "Keyword", semantic: "Semantic", hybrid: "Hybrid
 export const presets = { efficiency: "Efficiency", balanced: "Balanced", thorough: "Thorough" } as const;
 export const automaticModes = { manual: "Manual", "on-open": "On opening the vault", "on-change": "After Markdown changes" } as const;
 
+export function isOption<T extends object>(options: T, value: unknown): value is Extract<keyof T, string> {
+  return typeof value === "string" && Object.hasOwn(options, value);
+}
+
 export function parseBudget(value: unknown): number | undefined {
   const number = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
   return Number.isSafeInteger(number) && number >= 0 && number <= 32768 ? number : undefined;
@@ -42,9 +46,9 @@ export function exactNote(path: string): boolean {
 export function loadSettings(data: unknown): Settings {
   const settings = typeof data === "object" && data !== null ? data as Partial<Settings> : {};
   return {
-    mode: settings.mode && Object.hasOwn(modes, settings.mode) ? settings.mode : defaults.mode,
-    context: settings.context && Object.hasOwn(presets, settings.context) ? settings.context : defaults.context,
-    automatic: settings.automatic && Object.hasOwn(automaticModes, settings.automatic) ? settings.automatic : defaults.automatic,
+    mode: isOption(modes, settings.mode) ? settings.mode : defaults.mode,
+    context: isOption(presets, settings.context) ? settings.context : defaults.context,
+    automatic: isOption(automaticModes, settings.automatic) ? settings.automatic : defaults.automatic,
     tokenBudget: parseBudget(settings.tokenBudget) ?? defaults.tokenBudget,
     mandatoryNotes: lines(settings.mandatoryNotes).filter(exactNote),
     projectRules: lines(settings.projectRules).filter(exactNote),
@@ -55,8 +59,10 @@ export function loadSettings(data: unknown): Settings {
 }
 
 export function exclusions(settings: Settings, configDir: string) {
+  // Keep old vault settings private when a vault switches to a custom configDir.
+  const retiredDefaultConfig = ".obsidian";
   return {
     excludeFiles: [...new Set([...settings.excludeFiles, ...settings.sensitiveFiles])],
-    excludeFolders: [...new Set([configDir, ".obsidian", ".git", ...settings.excludeFolders])],
+    excludeFolders: [...new Set([configDir, retiredDefaultConfig, ".git", ...settings.excludeFolders])],
   };
 }

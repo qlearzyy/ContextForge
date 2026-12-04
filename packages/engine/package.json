@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./model": {
+      "types": "./dist/model-artifacts.d.ts",
+      "default": "./dist/model-artifacts.js"
     }
   },
   "scripts": {

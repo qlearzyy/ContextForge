@@ -1,13 +1,22 @@
 {
   "name": "contextforge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "engines": {
     "node": ">=22.20.0"
   },
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
+  "overrides": {
+    "@microsoft/eslint-plugin-sdl": {
+      "eslint-plugin-n": "17.24.0"
+    }
+  },
   "scripts": {
+    "lint": "eslint \"packages/*/src/**/*.ts\" manifest.json package.json LICENSE",
+    "typecheck": "tsc -p tsconfig.lint.json",
     "build": "npm run build --workspace @contextforge/engine && npm run build --workspace @contextforge/cli && npm run build --workspace @contextforge/mcp && npm run build --workspace @contextforge/obsidian",
     "test": "npm test --workspace @contextforge/engine && npm test --workspace @contextforge/cli && npm test --workspace @contextforge/mcp && npm test --workspace @contextforge/obsidian",
     "benchmark": "npm run build --workspace @contextforge/engine && node benchmarks/retrieval.mjs",
@@ -16,6 +25,9 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.0",
-    "typescript": "^5.9.3"
+    "eslint": "9.39.5",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "8.74.0"
   }
 }

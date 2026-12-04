@@ -1,8 +1,7 @@
-import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import workerSource from "contextforge:worker";
 import type { Command, CommandMap, Response } from "./protocol.js";
 import type { Settings } from "./settings.js";
+import { storageRoot } from "./storage.js";
 
 export class WorkerClient {
   private readonly worker: Worker;
@@ -11,17 +10,10 @@ export class WorkerClient {
   private sequence = 0;
   alive = true;
 
-  static async start(launcher: string, vaultRoot: string, configDir: string) {
-    const source = await readFile(launcher, "utf8");
-    return new WorkerClient(source, vaultRoot, configDir);
-  }
-
-  private constructor(source: string, vaultRoot: string, configDir: string) {
-    const storageRoot = join(homedir(), ".contextforge", "obsidian");
-    // Load only the installed bundle. Obsidian's Chromium workers have Node integration.
+  constructor(vaultRoot: string, configDir: string) {
+    // The worker is bundled with the plugin. Desktop Chromium workers have Node integration.
     this.url = URL.createObjectURL(new Blob([
-      "globalThis.__contextforgeDesktopWorker = globalThis;\n",
-      "(function(module, exports, require) {\n", source, "\n})({exports:{}}, {}, require);",
+      "(function(module, exports, require) {\n", workerSource, "\n})({exports:{}}, {}, require);",
     ], { type: "text/javascript" }));
     try { this.worker = new Worker(this.url); }
     catch (error) { URL.revokeObjectURL(this.url); throw error; }
@@ -35,7 +27,8 @@ export class WorkerClient {
     this.worker.addEventListener("error", () => {
       this.fail("The ContextForge worker stopped. Try again or check the desktop app version.");
     });
-    this.worker.postMessage({ vaultRoot, configDir, storageRoot });
+    try { this.worker.postMessage({ vaultRoot, configDir, storageRoot }); }
+    catch (error) { this.close(); throw error; }
   }
 
   request<K extends Command>(command: K, settings: Settings, payload: CommandMap[K]["payload"]): Promise<CommandMap[K]["result"]> {
@@ -46,7 +39,7 @@ export class WorkerClient {
       try { this.worker.postMessage({ id, command, settings, payload }); }
       catch (error) {
         this.pending.delete(id);
-        reject(error);
+        reject(error instanceof Error ? error : new Error("Could not send request to ContextForge."));
       }
     });
   }

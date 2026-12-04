@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, realpath, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  buildSemanticIndex, countContextTokens, createRetrievalIndex, downloadBgeModel, hasVerifiedBgeModel,
+  buildSemanticIndex, countContextTokens, createRetrievalIndex, hasVerifiedBgeModel,
   indexMarkdown, readSourceNote,
 } from "@contextforge/engine";
 import type { IndexResult, SemanticRanking } from "@contextforge/engine";
@@ -10,6 +10,7 @@ import type { Request, Response, SearchResult, WorkspaceStatus } from "./protoco
 import { exclusions, loadSettings } from "./settings.js";
 import type { Settings } from "./settings.js";
 import { createWasmEncoder } from "./wasm-encoder.js";
+import { modelDirectory } from "./storage.js";
 
 export interface WorkerOptions {
   vaultRoot: string;
@@ -23,7 +24,7 @@ interface Channel {
 }
 
 export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerOptions, channel: Channel) {
-  const modelDir = join(base, "models", "bge-small-en-v1.5");
+  const modelDir = modelDirectory(base);
   const rootReady = realpath(vaultRoot).then(async (root) => {
     const info = await lstat(root, { bigint: true });
     if (!info.isDirectory()) throw new Error("Vault must be a local directory.");
@@ -146,10 +147,6 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
         return verify(state.snapshot, [request.payload.sourcePath], settings);
       }
       case "modelStatus": return hasVerifiedBgeModel(modelDir);
-      case "installModel": {
-        try { await downloadBgeModel(modelDir); return true; }
-        catch { throw new Error("Model verification or download failed. Check network and disk access, then try again."); }
-      }
       case "clearCache": {
         const { cache } = await rootReady;
         await rm(join(cache, "contextforge-embeddings.bin"), { force: true });

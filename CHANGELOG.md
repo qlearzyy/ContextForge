@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Make ContextForge settings searchable from Obsidian’s Settings using the declarative API.
+- Use Obsidian’s network API for the optional pinned model download. Keep integrity checks, offline inference and standalone Node support.
+- Bundle the desktop worker separately inside `main.js` and improve type checking and worker error handling.
+- Add reproducible type checking and Obsidian ESLint checks to CI.
+
 ## 0.1.0
 
 - Search Markdown locally and retrieve exact excerpts with source citations, conflict warnings and token budgets.

@@ -8,7 +8,7 @@ import {
   buildSemanticIndex, createBgeEncoder, createRetrievalIndex, downloadBgeModel,
   contextModes, incrementalExport, indexMarkdown, readSourceNote,
 } from "@contextforge/engine";
-import type { ContextMode, SemanticRanking } from "@contextforge/engine";
+import type { SemanticRanking } from "@contextforge/engine";
 
 const help = [
   "Usage: contextforge <command> [options]",
@@ -171,7 +171,7 @@ async function main(): Promise<void> {
   if (contextMode !== "efficiency" && contextMode !== "balanced" && contextMode !== "thorough") {
     throw new Error("--context must be efficiency, balanced or thorough");
   }
-  const preset = contextModes[contextMode as ContextMode];
+  const preset = contextModes[contextMode];
   const tokenBudget = size(values.budget, "--budget") ?? (command === "export" ? preset.budget : undefined);
   const maxSections = size(values.limit, "--limit");
   const maxLinkDepth = size(values["link-depth"], "--link-depth");

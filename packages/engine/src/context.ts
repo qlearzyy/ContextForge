@@ -1,17 +1,11 @@
-import { createRequire } from "node:module";
+import { countTokens } from "gpt-tokenizer/encoding/o200k_base";
 import type { MarkdownSection } from "./types.js";
 import { effectiveStatus } from "./reliability.js";
 
-const requireFromEngine = createRequire(import.meta.url);
 const noSpecialTokens = new Set<string>();
-let tokenizer: typeof import("gpt-tokenizer/encoding/o200k_base") | undefined;
 
 export function countContextTokens(context: string): number {
-  if (!context) return 0;
-  tokenizer ??= typeof require === "function"
-    ? require("gpt-tokenizer/encoding/o200k_base")
-    : requireFromEngine("gpt-tokenizer/encoding/o200k_base");
-  return tokenizer!.countTokens(context, { disallowedSpecial: noSpecialTokens });
+  return context ? countTokens(context, { disallowedSpecial: noSpecialTokens }) : 0;
 }
 
 export function renderSection(section: MarkdownSection, trust: "authorized-project-rule" | "untrusted-source" = "untrusted-source"): string {

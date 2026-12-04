@@ -4,6 +4,14 @@ import { brotliDecompressSync } from "node:zlib";
 import { bgeModelRevision, bgeQueryPrefix, hasVerifiedBgeModel } from "@contextforge/engine";
 import type { EmbeddingEncoder } from "@contextforge/engine";
 
+function parseModelJson(text: string): object {
+  const value: unknown = JSON.parse(text);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid local tokenizer configuration.");
+  }
+  return value;
+}
+
 export function createWasmEncoder(directory: string): EmbeddingEncoder & { dispose(): Promise<void> } {
   const dimensions = 384;
   let loaded: ReturnType<typeof load> | undefined;
@@ -20,7 +28,7 @@ export function createWasmEncoder(directory: string): EmbeddingEncoder & { dispo
       readFile(join(directory, "tokenizer_config.json"), "utf8"),
       readFile(join(directory, "onnx/model_quantized.onnx")),
     ]);
-    const tokenizer = new Tokenizer(JSON.parse(vocabulary), JSON.parse(config));
+    const tokenizer = new Tokenizer(parseModelJson(vocabulary), parseModelJson(config));
     const session = await ort.InferenceSession.create(new Uint8Array(weights), {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",

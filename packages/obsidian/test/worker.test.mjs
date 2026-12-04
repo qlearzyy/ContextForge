@@ -13,7 +13,7 @@ async function setup(t, copyModel = false) {
   const pluginDir = join(root, "vault-config", "plugins", "contextforge");
   await mkdir(pluginDir, { recursive: true });
   await mkdir(home);
-  await copyFile(new URL("../dist/main.js", import.meta.url), join(pluginDir, "main.js"));
+  await copyFile(new URL("../dist/worker.cjs", import.meta.url), join(pluginDir, "worker.cjs"));
   if (copyModel) {
     const dir = join(home, ".contextforge", "obsidian", "models", "bge-small-en-v1.5");
     await mkdir(join(dir, "onnx"), { recursive: true });
@@ -22,8 +22,8 @@ async function setup(t, copyModel = false) {
     }
   }
   const offline = "data:text/javascript," + encodeURIComponent("globalThis.fetch=()=>{throw Error('Network disabled for test')};");
-  const worker = new Worker(join(pluginDir, "main.js"), {
-    workerData: { kind: "contextforge-obsidian", vaultRoot: root, configDir: "vault-config",
+  const worker = new Worker(join(pluginDir, "worker.cjs"), {
+    workerData: { vaultRoot: root, configDir: "vault-config",
       storageRoot: join(home, ".contextforge", "obsidian") },
     execArgv: ["--import", offline],
   });
@@ -61,6 +61,8 @@ test("single-file worker shares Phase 4 provenance, policy, budget, token counti
   await writeFile(join(root, "private", "ignored.md"), "# Hidden vault note\n\nEXCLUDED-CONTENT\n");
   await writeFile(join(root, "bad.md"), "---\nsensitive: true\n---\n# Sensitive note\n\nSENSITIVE-CONTENT\n");
   await writeFile(join(root, "vault-config", "secret.md"), "# Vault setting\n\nSETTINGS-CONTENT\n");
+  await mkdir(join(root, ".obsidian"));
+  await writeFile(join(root, ".obsidian", "old.md"), "# Old vault setting\n\nRETIRED-CONFIG-CONTENT\n");
   const current = "---\r\nstatus: active\r\ntopic: queue\r\ndecision: preserve\r\nsupersedes: archived.md\r\n---\r\n# Queue recovery\r\n\r\nKeep the original queue.\r\n";
   await writeFile(join(root, "current.md"), current);
   await writeFile(join(root, "archived.md"), "---\nstatus: archived\ntopic: queue\ndecision: drop\n---\n# Queue recovery\n\nRemove the original queue.\n");
@@ -81,8 +83,8 @@ test("single-file worker shares Phase 4 provenance, policy, budget, token counti
   assert.equal(search.budget.used, countContextTokens(search.context));
   assert.ok(search.originalTokens > 0);
   assert.match(search.context, /Keep the original queue\.\r\n/);
-  assert.doesNotMatch(JSON.stringify(search), /EXCLUDED-CONTENT|SENSITIVE-CONTENT|SETTINGS-CONTENT|OUTSIDE-CONTENT/);
-  for (const path of ["bad.md", "private/ignored.md", "escape/outside.md", "../outside.md"]) {
+  assert.doesNotMatch(JSON.stringify(search), /EXCLUDED-CONTENT|SENSITIVE-CONTENT|SETTINGS-CONTENT|RETIRED-CONFIG-CONTENT|OUTSIDE-CONTENT/);
+  for (const path of ["bad.md", "private/ignored.md", "vault-config/secret.md", ".obsidian/old.md", "escape/outside.md", "../outside.md"]) {
     assert.equal(await run("citation", { sourcePath: path, startLine: 1, endLine: 1 }, settings), false);
   }
   assert.equal(await run("citation", { sourcePath: "current.md", startLine: 8, endLine: 8 }, settings), true);

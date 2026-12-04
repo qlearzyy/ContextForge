@@ -52,7 +52,7 @@ function readLinks(
   }
 
   const links: LocatedLink[] = [];
-  const wikiPattern = /(!?)\[\[([^\[\]\r\n]+)\]\]/g;
+  const wikiPattern = /(!?)\[\[([^\][\r\n]+)\]\]/g;
 
   function scanWiki(start: number, end: number): void {
     for (const match of source.slice(start, end).matchAll(wikiPattern)) {

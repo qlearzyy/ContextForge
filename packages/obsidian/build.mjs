@@ -9,9 +9,7 @@ const dist = resolve("dist");
 const ort = dirname(require.resolve("onnxruntime-web"));
 await mkdir(dist, { recursive: true });
 
-const built = await build({
-  entryPoints: ["src/main.cts"],
-  outfile: join(dist, "main.js"),
+const common = {
   bundle: true,
   format: "cjs",
   platform: "node",
@@ -21,8 +19,12 @@ const built = await build({
   metafile: true,
   minifyWhitespace: true,
   minifySyntax: true,
-  define: { "import.meta.url": "__contextforgeBundleUrl" },
-  banner: { js: "const __contextforgeBundleUrl = typeof __filename === 'string' ? require('node:url').pathToFileURL(__filename).href : 'file:///contextforge/main.js';" },
+};
+
+const worker = await build({
+  ...common,
+  entryPoints: ["src/bootstrap.worker.ts"],
+  outfile: join(dist, "worker.cjs"),
   plugins: [{
     name: "contextforge-local-wasm",
     setup(builder) {
@@ -38,8 +40,23 @@ const built = await build({
   }],
 });
 
+const built = await build({
+  ...common,
+  entryPoints: ["src/plugin.ts"],
+  outfile: join(dist, "main.js"),
+  footer: { js: "module.exports = module.exports.default;" },
+  plugins: [{
+    name: "contextforge-worker",
+    setup(builder) {
+      builder.onResolve({ filter: /^contextforge:worker$/ }, () => ({ path: "worker", namespace: "contextforge" }));
+      builder.onLoad({ filter: /^worker$/, namespace: "contextforge" }, async () =>
+        ({ contents: await readFile(join(dist, "worker.cjs"), "utf8"), loader: "text" }));
+    },
+  }],
+});
+
 const licenses = new Map();
-for (const filename of Object.keys(built.metafile.inputs)) {
+for (const filename of new Set([...Object.keys(built.metafile.inputs), ...Object.keys(worker.metafile.inputs)])) {
   const packageDir = filename.replace(/\\/g, "/").match(/^(.*\/node_modules\/((?:@[^/]+\/)?[^/]+))\//);
   if (!packageDir || licenses.has(packageDir[1])) continue;
   const texts = [];

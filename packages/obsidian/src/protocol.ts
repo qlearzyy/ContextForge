@@ -31,7 +31,6 @@ export interface CommandMap {
   refresh: { payload: undefined; result: WorkspaceStatus };
   search: { payload: Plan; result: SearchResult };
   citation: { payload: SectionLocation; result: boolean };
-  installModel: { payload: undefined; result: boolean };
   modelStatus: { payload: undefined; result: boolean };
   clearCache: { payload: "embeddings" | "all"; result: WorkspaceStatus | null };
   mcpConfig: { payload: undefined; result: string };

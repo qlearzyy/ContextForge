@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildSemanticIndex, createRetrievalIndex, extractSections, indexMarkdown } from "@contextforge/engine";
+import { buildSemanticIndex, createRetrievalIndex, downloadBgeModel, extractSections, indexMarkdown } from "@contextforge/engine";
 
 function note(sourcePath, text) {
   return { sourcePath, hash: "", sections: extractSections(text, sourcePath) };
@@ -18,6 +18,18 @@ async function fixture(t) {
   t.after(() => rm(temp, { recursive: true, force: true }));
   return { temp, cacheDirectory: join(temp, "cache") };
 }
+
+test("custom model transport uses pinned URLs and never persists rejected downloads", async (t) => {
+  const { temp } = await fixture(t);
+  const path = join(temp, "config.json");
+  await assert.rejects(downloadBgeModel(temp, async (url) => {
+    assert.equal(url, "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/ea104dacec62c0de699686887e3f920caeb4f3e3/config.json");
+    return [Buffer.from("invalid model")];
+  }), /checksum mismatch/);
+  await assert.rejects(readFile(path), { code: "ENOENT" });
+  await assert.rejects(downloadBgeModel(temp, async () => [Buffer.alloc(8193)]), /file size/);
+  await assert.rejects(readFile(path), { code: "ENOENT" });
+});
 
 function stub(calls, id = "test-model-v1") {
   return {

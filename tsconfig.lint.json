@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@contextforge/engine": ["./packages/engine/src/index.ts"],
+      "@contextforge/engine/model": ["./packages/engine/src/model-artifacts.ts"]
+    }
+  },
+  "include": ["packages/*/src/**/*.ts"]
+}

@@ -1,6 +1,6 @@
-import { join, resolve } from "node:path";
-import { FileSystemAdapter, MarkdownView, Notice, Plugin } from "obsidian";
+import { FileSystemAdapter, MarkdownView, Notice, Plugin, requestUrl } from "obsidian";
 import type { TAbstractFile } from "obsidian";
+import { downloadBgeModel } from "@contextforge/engine/model";
 import type { SectionLocation } from "@contextforge/engine";
 import { WorkerClient } from "./worker-client.js";
 import type { Command, CommandMap, WorkspaceStatus } from "./protocol.js";
@@ -8,6 +8,7 @@ import { defaults, loadSettings } from "./settings.js";
 import type { Settings } from "./settings.js";
 import { ContextForgeView, VIEW_TYPE } from "./view.js";
 import { ContextForgeSettings } from "./settings-tab.js";
+import { modelDirectory, storageRoot } from "./storage.js";
 
 export default class ContextForgePlugin extends Plugin {
   settings: Settings = defaults;
@@ -15,7 +16,7 @@ export default class ContextForgePlugin extends Plugin {
   revision = 0;
   modelReady = false;
   private worker?: WorkerClient;
-  private starting?: Promise<WorkerClient>;
+  private installing?: Promise<void>;
   private timer?: number;
   private active = false;
   private saveQueue = Promise.resolve();
@@ -63,29 +64,40 @@ export default class ContextForgePlugin extends Plugin {
     if (policyChanged || this.settings.automatic !== "manual") this.scheduleRefresh();
   }
 
-  private async getClient() {
+  private getClient() {
     if (!this.active) throw new Error("ContextForge is inactive.");
     if (!this.worker?.alive) {
       const adapter = this.app.vault.adapter;
       if (!(adapter instanceof FileSystemAdapter)) throw new Error("ContextForge needs a local desktop vault.");
-      const root = adapter.getBasePath();
-      const pluginDir = this.manifest.dir ?? join(this.app.vault.configDir, "plugins", this.manifest.id);
-      this.starting ??= WorkerClient.start(resolve(root, pluginDir, "main.js"), root, this.app.vault.configDir)
-        .then((worker) => {
-          if (!this.active) {
-            worker.close();
-            throw new Error("ContextForge is inactive.");
-          }
-          return this.worker = worker;
-        }).finally(() => { this.starting = undefined; });
-      return this.starting;
+      this.worker = new WorkerClient(adapter.getBasePath(), this.app.vault.configDir);
     }
     return this.worker;
   }
 
   async run<K extends Command>(command: K, payload: CommandMap[K]["payload"]): Promise<CommandMap[K]["result"]> {
     const settings = this.settings;
-    return (await this.getClient()).request(command, settings, payload);
+    return this.getClient().request(command, settings, payload);
+  }
+
+  installModel() {
+    if (!this.active) throw new Error("ContextForge is inactive.");
+    return this.installing ??= this.downloadModel().finally(() => { this.installing = undefined; });
+  }
+
+  private async downloadModel() {
+    try {
+      await downloadBgeModel(modelDirectory(storageRoot), async (url) => {
+        if (!this.active) throw new Error("ContextForge is inactive.");
+        const response = await requestUrl({ url, method: "GET", throw: false });
+        if (response.status < 200 || response.status >= 300 || !this.active) {
+          throw new Error("Model download interrupted or unavailable.");
+        }
+        return [new Uint8Array(response.arrayBuffer)];
+      });
+      if (this.active) this.modelReady = true;
+    } catch {
+      throw new Error("Model verification or download failed. Check network and disk access, then try again.");
+    }
   }
 
   async open() {

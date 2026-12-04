@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@contextforge/engine": ["./packages/engine/dist/index.d.ts", "./packages/engine/src/index.ts"],
+      "@contextforge/engine/model": ["./packages/engine/dist/model-artifacts.d.ts", "./packages/engine/src/model-artifacts.ts"]
+    }
+  }
+}

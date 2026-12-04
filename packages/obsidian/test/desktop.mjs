@@ -11,9 +11,11 @@ import { parseArgs } from "node:util";
 
 const { values } = parseArgs({ options: {
   exe: { type: "string" }, screenshots: { type: "string" }, "model-dir": { type: "string" },
-  clipboard: { type: "boolean" },
+  clipboard: { type: "boolean" }, "install-model": { type: "boolean" },
 } });
 assert.ok(values.exe, "Supply the local Obsidian executable with --exe");
+assert.ok(!values["install-model"] || !values["model-dir"], "Choose a download or a preinstalled model");
+const hasModel = Boolean(values["install-model"] || values["model-dir"]);
 const base = await mkdtemp(join(tmpdir(), "contextforge-obsidian-desktop-"));
 const root = join(base, "Isolated Vault");
 const profile = join(base, "profile");
@@ -190,12 +192,16 @@ try {
   })()`);
   assert.deepEqual(narrowColumns, [2, 1]);
   const memKeyword = await js("process.getProcessMemoryInfo()");
+  if (values["install-model"]) {
+    await js("app.plugins.plugins.contextforge.installModel()");
+    assert.equal(await js("app.plugins.plugins.contextforge.run('modelStatus', undefined)"), true);
+  }
   const miss = await search("queue recovery", "semantic");
-  if (values["model-dir"]) assert.match(miss.results, /Semantic rank/);
+  if (hasModel) assert.match(miss.results, /Semantic rank/);
   else assert.match(miss.message, /Semantic search is unavailable/);
-  const recovered = await search("queue recovery", values["model-dir"] ? "hybrid" : "keyword");
+  const recovered = await search("queue recovery", hasModel ? "hybrid" : "keyword");
   assert.match(recovered.results, /Keep in-flight work/);
-  const memSemantic = values["model-dir"] ? await js("process.getProcessMemoryInfo()") : undefined;
+  const memSemantic = hasModel ? await js("process.getProcessMemoryInfo()") : undefined;
   assert.equal(await js('Array.from(document.querySelectorAll(".cf-panel button")).find(el => el.textContent === "Copy context").disabled'), false);
   const copied = values.clipboard ? await js(`(async () => {
     const clipboard = require("electron").clipboard;
@@ -229,7 +235,7 @@ try {
   await js('Array.from(document.querySelectorAll(".cf-panel button")).find(el => el.textContent === "Export Markdown").click()');
   const downloaded = await until("Markdown download", () => readFile(join(downloads, "contextforge-context.md"), "utf8").catch(() => undefined));
   const expectedExport = await js(`app.plugins.plugins.contextforge.run("search", {
-    query: "queue recovery", mode: ${JSON.stringify(values["model-dir"] ? "hybrid" : "keyword")},
+    query: "queue recovery", mode: ${JSON.stringify(hasModel ? "hybrid" : "keyword")},
     preset: "balanced", budget: 600,
   }).then(result => result.context)`);
   assert.equal(downloaded, expectedExport);
@@ -272,16 +278,25 @@ try {
   await js("app.setting.openTabById('contextforge'); true");
   await until("plugin settings", () => js('Boolean(app.setting.activeTab?.containerEl.querySelector(\'input[aria-label="Token budget"]\'))'));
   await js(`(() => {
-    const budget = app.setting.activeTab.containerEl.querySelector('input[aria-label="Token budget"]');
+    const container = app.setting.activeTab.containerEl;
+    const preset = Array.from(container.querySelectorAll("select")).find((select) => select.querySelector('option[value="thorough"]'));
+    if (!preset) throw new Error("Declarative context preset control is missing");
+    preset.value = "thorough";
+    preset.dispatchEvent(new preset.ownerDocument.defaultView.Event("change", { bubbles: true }));
+    const budget = container.querySelector('input[aria-label="Token budget"]');
     budget.value = "725";
     budget.dispatchEvent(new budget.ownerDocument.defaultView.Event("input", { bubbles: true }));
   })()`);
   await until("persisted settings", () => readFile(join(pluginDir, "data.json"), "utf8")
-    .then((source) => JSON.parse(source).tokenBudget === 725).catch(() => false));
+    .then((source) => {
+      const { tokenBudget, context } = JSON.parse(source);
+      return tokenBudget === 725 && context === "thorough";
+    }).catch(() => false));
   await js("app.setting.close(); app.plugins.disablePluginAndSave('contextforge').then(() => true)");
   assert.equal(await js("Boolean(app.plugins.plugins.contextforge)"), false);
   await js("app.plugins.enablePluginAndSave('contextforge').then(() => true)");
   assert.equal(await js("app.plugins.plugins.contextforge.settings.tokenBudget"), 725);
+  assert.equal(await js("app.plugins.plugins.contextforge.settings.context"), "thorough");
   await js("app.plugins.plugins.contextforge.open()");
   assert.match((await search("current-refresh")).results, /CURRENT-REFRESH-SENTINEL/);
   const indexRoot = join(home, ".contextforge", "obsidian", "indexes");
@@ -297,8 +312,8 @@ try {
   console.log(JSON.stringify({
     versions, appColdMs, pluginOpenMs, elapsedMs: performance.now() - startup,
     coldKeyword: timing(coldKeyword), warmKeyword: timing(warmKeyword),
-    coldSemantic: values["model-dir"] ? timing(miss) : undefined,
-    warmHybrid: values["model-dir"] ? timing(recovered) : undefined,
+    coldSemantic: hasModel ? timing(miss) : undefined,
+    warmHybrid: hasModel ? timing(recovered) : undefined,
     memBefore, memKeyword, memSemantic, verifiedClipboardMatchesDownload: copied !== undefined,
   }, null, 2));
 } catch (error) {
