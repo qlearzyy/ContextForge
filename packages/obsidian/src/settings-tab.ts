@@ -3,13 +3,10 @@ import type { App, Setting, SettingDefinitionItem, SettingDefinitionRender } fro
 import type TokenSaverPlugin from "./plugin.js";
 import { automaticModes, exactNote, isOption, lines, modes, parseBudget, presets } from "./settings.js";
 import type { Settings } from "./settings.js";
-import { McpConnections } from "./mcp-connections.js";
 
 export class TokenSaverSettings extends PluginSettingTab {
-  private readonly connections: McpConnections;
   constructor(app: App, private readonly plugin: TokenSaverPlugin) {
     super(app, plugin);
-    this.connections = new McpConnections(plugin);
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
@@ -51,7 +48,7 @@ export class TokenSaverSettings extends PluginSettingTab {
         this.pathList("Excluded files", "Root-relative paths or glob patterns. Enter one per line.", "excludeFiles"),
         this.pathList("Sensitive files", "Extra file exclusions. Whole-note sensitive: true and #sensitive markers are always enforced.", "sensitiveFiles"),
       ] },
-      this.connections.definitions(),
+      this.plugin.connections.definitions(),
       { type: "group", heading: "Local semantic model", items: [
         { name: "BGE-small model", desc: "A one-time, optional 35 MB download from Hugging Face. Subsequent inference runs offline in the worker.",
           render: (row) => this.renderModel(row) },

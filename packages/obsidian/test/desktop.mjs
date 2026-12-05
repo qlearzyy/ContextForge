@@ -320,15 +320,25 @@ try {
   assert.match(changed.results, /CURRENT-REFRESH-SENTINEL/, changed.message);
   assert.doesNotMatch(changed.results, /Drop in-flight work/);
 
-  await js("app.setting.open(); true");
-  await js("app.setting.openTabById('contextforge'); true");
-  await until("plugin settings", () => js('Boolean(app.setting.activeTab?.containerEl.querySelector(\'input[aria-label="Token budget"]\'))'));
   if (values["mcp-setup"]) {
-    const row = `Array.from(app.setting.activeTab.containerEl.querySelectorAll(".setting-item")).find(row =>
-      row.querySelector(".setting-item-name")?.textContent === "Cursor")`;
+    const section = "document.querySelector('.cf-panel > .cf-mcp')";
+    const row = `Array.from(${section}.querySelectorAll(".cf-mcp-client")).find(row =>
+      row.querySelector(".setting-item-name")?.firstChild?.textContent === "Cursor")`;
+    assert.equal(await js(`${section}.open`), false);
+    await js(`${section}.open = true`);
+    assert.deepEqual(await js(`Array.from(${section}.querySelectorAll(".cf-mcp-client .setting-item-name"),
+      el => el.firstChild.textContent)`), ["Codex", "Claude Code", "Claude Desktop", "Cursor"]);
+    assert.equal(await js(`(() => {
+      const wrapper = document.querySelector(".cf-panel");
+      const sectionEl = ${section};
+      const previous = wrapper.style.width;
+      wrapper.style.width = "220px";
+      try { return sectionEl.scrollWidth <= sectionEl.clientWidth + 1; }
+      finally { wrapper.style.width = previous; }
+    })()`), true, "The expanded connection list fits a narrow sidebar");
     const press = (element) => js(`(() => {
       const el = ${element};
-      if (!el || el.disabled) return false;
+      if (!el || el.disabled || el.hidden) return false;
       el.click();
       return true;
     })()`);
@@ -336,21 +346,18 @@ try {
       const row = ${row};
       return Array.from(row?.querySelectorAll("button") ?? []).find(el => el.textContent === ${JSON.stringify(name)});
     })()`);
-    const documents = `[document, app.setting.activeTab.containerEl.ownerDocument]`;
-    const modal = (name) => press(`${documents}.flatMap(doc => Array.from(doc.querySelectorAll(".modal button")))
+    const docs = `[document, activeDocument, ${section}.ownerDocument]`;
+    const modal = (name) => press(`${docs}.flatMap(doc => Array.from(doc.querySelectorAll(".modal button")))
       .find(el => el.textContent === ${JSON.stringify(name)})`);
-    await until("Cursor detected in settings", () => click("Connect"));
+    await until("Cursor detected in sidebar", () => click("Connect"));
     await until("configuration preview", () =>
-      js(`${documents}.some(doc => Array.from(doc.querySelectorAll(".modal"))
-        .some(el => el.textContent.includes("Client configuration")))`), 10_000)
-      .catch(async (error) => {
-        console.error(await js(`({ status: (${row})?.querySelector(".setting-item-description")?.textContent,
-          setup: Array.from(app.setting.activeTab.containerEl.querySelectorAll(".setting-item")).find(row =>
-            row.querySelector(".setting-item-name")?.textContent === "Set up Token Saver")?.textContent,
-          notices: ${documents}.flatMap(doc => Array.from(doc.querySelectorAll(".notice")).map(el => el.textContent)),
-          modals: ${documents}.flatMap(doc => Array.from(doc.querySelectorAll(".modal-title")).map(el => el.textContent)) })`));
-        throw error;
-      });
+      js(`${docs}.some(doc => Array.from(doc.querySelectorAll(".modal"))
+        .some(el => el.textContent.includes("Client configuration")))`)).catch(async (error) => {
+      console.error(await js(`({ status: ${section}.querySelector(".cf-mcp-toolbar")?.textContent,
+        busy: app.plugins.plugins.contextforge.connections.busy,
+        modals: ${docs}.flatMap(doc => Array.from(doc.querySelectorAll(".modal-title"), el => el.textContent)) })`));
+      throw error;
+    });
     assert.deepEqual(JSON.parse(await readFile(cursorConfig, "utf8")), existingClientConfig);
     await until("cancel button", () => modal("Cancel"));
     assert.deepEqual(JSON.parse(await readFile(cursorConfig, "utf8")), existingClientConfig);
@@ -359,12 +366,22 @@ try {
     await until("registered server in isolated Cursor", () =>
       readFile(cursorConfig, "utf8").then((value) => Object.keys(JSON.parse(value).mcpServers).some((key) => key.startsWith("token-saver-"))));
     await until("test connection action", () => click("Test connection"));
-    await until("successful connection test", () => js(`${documents}.some(doc => doc.body.innerText.includes("responded to the MCP handshake"))`));
+    await until("successful connection test", () => js(`${section}.innerText.includes("responded to the MCP handshake")`));
+    await js("app.plugins.plugins.contextforge.update('tokenBudget', 713).then(() => true)");
+    await until("refresh clients", () => press(`Array.from(${section}.querySelectorAll("button"))
+      .find(el => el.textContent === "Refresh clients")`));
+    await until("repair action", () => click("Repair"));
+    await until("approve repair", () => modal("Approve and repair"));
+    await until("repaired status", () => js(`(${row})?.querySelector(".cf-mcp-badge")?.dataset.status === "connected"`));
     await until("disconnect action", () => click("Disconnect"));
     await until("approve disconnect", () => modal("Approve and disconnect"));
     await until("unrelated registration preserved", () => readFile(cursorConfig, "utf8")
       .then((value) => JSON.stringify(JSON.parse(value)) === JSON.stringify(existingClientConfig)));
+    await js(`${section}.open = false`);
   }
+  await js("app.setting.open(); true");
+  await js("app.setting.openTabById('contextforge'); true");
+  await until("plugin settings", () => js('Boolean(app.setting.activeTab?.containerEl.querySelector(\'input[aria-label="Token budget"]\'))'));
   await js(`(() => {
     const container = app.setting.activeTab.containerEl;
     const preset = Array.from(container.querySelectorAll("select")).find((select) => select.querySelector('option[value="thorough"]'));

@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/cli",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Token Saver command-line interface",
   "private": true,
   "license": "MIT",
@@ -14,7 +14,7 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@contextforge/engine": "0.1.4"
+    "@contextforge/engine": "0.1.5"
   },
   "author": "qlearzyy",
   "repository": {

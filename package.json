@@ -1,6 +1,6 @@
 {
   "name": "token-saver",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Token Saver local context retrieval and optimization",
   "private": true,
   "license": "MIT",

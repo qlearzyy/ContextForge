@@ -41,6 +41,7 @@ export class TokenSaverView extends ItemView {
   private busy = false;
   private openView = false;
   private formRevision = 0;
+  private unmountConnections?: () => void;
   private readonly downloads = new Set<string>();
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: TokenSaverPlugin) { super(leaf); }
@@ -81,8 +82,8 @@ export class TokenSaverView extends ItemView {
     this.buttons = [refresh, search];
 
     this.messageEl = root.createEl("p", { cls: "cf-message", attr: { role: "status", "aria-atomic": "true" } });
-    this.resultsEl = root.createDiv({ cls: "cf-results" });
     this.renderMcp(root);
+    this.resultsEl = root.createDiv({ cls: "cf-results" });
     this.registerDomEvent(form, "submit", (event) => {
       event.preventDefault();
       void this.withAction(async () => this.retrieve(this.plan(), undefined));
@@ -109,6 +110,8 @@ export class TokenSaverView extends ItemView {
 
   protected async onClose() {
     this.openView = false;
+    this.unmountConnections?.();
+    this.unmountConnections = undefined;
     this.displayed = undefined;
     for (const url of this.downloads) URL.revokeObjectURL(url);
     this.downloads.clear();
@@ -298,8 +301,11 @@ export class TokenSaverView extends ItemView {
   }
 
   private renderMcp(root: HTMLElement) {
-    const details = root.createEl("details", { cls: "cf-mcp" });
-    details.createEl("summary", { text: "Connect an AI agent through MCP" });
+    const section = root.createEl("details", { cls: "cf-mcp" });
+    section.createEl("summary", { text: "MCP Connections" });
+    this.unmountConnections = this.plugin.connections.mountSidebar(section);
+    const details = section.createEl("details", { cls: "cf-mcp-manual" });
+    details.createEl("summary", { text: "Manual setup" });
     details.createEl("p", { text: "Copy the settings for this vault into a Token Saver MCP JSON file. Save it somewhere you control." });
     const copy = details.createEl("button", { text: "Copy vault MCP settings", attr: { type: "button" } });
     details.createEl("p", { text: "In Codex, Claude Code, or Cursor add a local stdio server with this launch command and your file paths." });

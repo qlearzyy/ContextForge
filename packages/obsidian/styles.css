@@ -99,6 +99,30 @@
   font-size: var(--font-ui-small);
 }
 .cf-panel summary { cursor: pointer; }
+.cf-mcp > summary { font-weight: var(--font-semibold); }
+.cf-mcp .setting-item {
+  padding: var(--size-4-2) 0;
+  gap: var(--size-2-2) var(--size-4-2);
+}
+.cf-mcp .setting-item-info { min-width: 0; margin: 0; }
+.cf-mcp :is(.setting-item-name, .setting-item-control) { flex-wrap: wrap; }
+.cf-mcp .setting-item-name { display: flex; align-items: baseline; gap: var(--size-4-1); font-size: var(--font-ui-small); }
+.cf-mcp .setting-item-control { justify-content: flex-start; }
+.cf-mcp .setting-item-description:empty, .cf-mcp button[hidden] { display: none; }
+.cf-mcp-toolbar.setting-item { flex-wrap: wrap; }
+.cf-mcp-toolbar .setting-item-info { flex-basis: 100%; }
+.cf-mcp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.cf-mcp-badge::before { content: ""; width: .45em; height: .45em; background: currentColor; border-radius: 50%; }
+.cf-mcp-badge[data-status="connected"] { color: var(--text-success); }
+.cf-mcp-badge:is([data-status="repair"], [data-status="needs-cli"], [data-status="needs-launch"]) { color: var(--text-warning); }
+.cf-mcp-badge[data-status="blocked"] { color: var(--text-error); }
+.cf-mcp-manual { padding-top: var(--size-4-2); color: var(--text-muted); font-size: var(--font-ui-small); }
 .cf-setting-lines textarea {
   width: min(100%, 22em);
   min-height: 5em;
@@ -107,4 +131,5 @@
   .cf-controls { grid-template-columns: minmax(0, 1fr); }
   .cf-metrics { grid-template-columns: minmax(0, 1fr); }
   .cf-citation { font-size: var(--font-ui-small); }
+  .cf-mcp-client.setting-item { align-items: flex-start; flex-direction: column; }
 }

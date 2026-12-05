@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Token Saver local MCP server",
   "private": true,
   "license": "MIT",
@@ -14,7 +14,7 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@contextforge/engine": "0.1.4",
+    "@contextforge/engine": "0.1.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "^4.4.3"
   },

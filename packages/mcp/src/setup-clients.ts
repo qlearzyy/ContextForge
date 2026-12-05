@@ -7,7 +7,7 @@ import type { snapshot } from "./setup-files.js";
 
 type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export type ClientId = "codex" | "claude-code" | "claude-desktop" | "cursor";
-export type Target = { id: ClientId; file: string; binary?: string; script?: string; installed: boolean };
+export type Target = { id: ClientId; file: string; binary?: string; script?: string; installed: boolean; needsLaunch?: boolean };
 export type Entry = { command: string; args: string[] };
 export type Servers = Record<string, unknown>;
 export const clientNames: Record<ClientId, string> = {
@@ -25,11 +25,36 @@ function inVault(path: string, vault: string) {
   return child === "" || !isAbsolute(child) && child !== ".." && !child.startsWith(".." + sep);
 }
 
+async function windowsApps() {
+  const found = new Map<string, string>();
+  const windows = process.env.SystemRoot;
+  if (!windows || !isAbsolute(windows)) return found;
+  try {
+    const shell = join(windows, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    const command = "$apps = @(Get-AppxPackage | Where-Object { $_.Name -in 'OpenAI.Codex','Claude','AnthropicPBC.Claude' } " +
+      "| Sort-Object Version -Descending | Select-Object Name,InstallLocation); ConvertTo-Json -InputObject $apps -Compress";
+    const { stdout } = await execute(shell, ["-NoProfile", "-NonInteractive", "-Command", command], {
+      windowsHide: true, timeout: 5000, maxBuffer: 64 * 1024,
+    });
+    const apps: unknown = JSON.parse(stdout);
+    if (Array.isArray(apps)) for (const app of apps as unknown[]) {
+      if (record(app) && typeof app.Name === "string" && typeof app.InstallLocation === "string" &&
+        isAbsolute(app.InstallLocation) && !found.has(app.Name)) found.set(app.Name, app.InstallLocation);
+    }
+  } catch { /* Continue with application paths if the package inventory is unavailable. */ }
+  return found;
+}
+
 export async function targets(home: string, vault: string): Promise<Target[]> {
   const win = process.platform === "win32", mac = process.platform === "darwin";
   const local = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
   const roaming = process.env.APPDATA || join(home, "AppData", "Roaming");
   const config = process.env.XDG_CONFIG_HOME || join(home, ".config");
+  const applications = [join(home, ".local", "share", "applications"), "/usr/local/share/applications", "/usr/share/applications"];
+  if (process.env.XDG_DATA_HOME && isAbsolute(process.env.XDG_DATA_HOME)) {
+    applications.unshift(join(process.env.XDG_DATA_HOME, "applications"));
+  }
+  const packaged = win ? await windowsApps() : new Map<string, string>();
   const base = win ? roaming : mac ? join(home, "Library", "Application Support") : config;
   const desktopName = "claude_desktop_config.json";
   const packageNames = ["Claude_pzs8sxrjxfjjc", "AnthropicPBC.Claude_fnn82j28hfe8t"];
@@ -52,17 +77,20 @@ export async function targets(home: string, vault: string): Promise<Target[]> {
   const customClaude = process.env.CLAUDE_CONFIG_DIR;
   const codex = join(customCodex && isAbsolute(customCodex) ? customCodex : join(home, ".codex"), "config.toml");
   const claude = join(customClaude && isAbsolute(customClaude) ? customClaude : home, ".claude.json");
+  const codexApp = packaged.get("OpenAI.Codex");
+  const codexBundles = mac ? ["/Applications/Codex.app", join(home, "Applications", "Codex.app")] : [];
   const cliDirs = [...(process.env.PATH || "").split(delimiter), join(home, ".local", "bin"),
     join(home, "bin"),
-    ...(mac ? ["/opt/homebrew/bin", "/usr/local/bin", "/Applications/Codex.app/Contents/Resources"] : []),
+    ...(mac ? ["/opt/homebrew/bin", "/usr/local/bin"] : []),
     ...(win ? [join(local, "Programs", "ClaudeCode"), join(local, "Programs", "Cursor", "resources", "app", "bin")] : [])];
   async function executable(name: string) {
-    for (const dir of cliDirs.filter(isAbsolute)) {
+    const dirs = name === "codex" ? [...cliDirs, ...codexBundles.map((app) => join(app, "Contents", "Resources")),
+      ...(codexApp ? [join(codexApp, "app", "resources")] : [])] : cliDirs;
+    for (const dir of dirs.filter(isAbsolute)) {
       const path = join(dir, win ? name + ".exe" : name);
-      if (await access(path, constants.X_OK).then(() => true, () => false)) {
-        const executable = await realpath(path);
-        if (!inVault(executable, vault)) return executable;
-      }
+      if (!await access(path, constants.X_OK).then(() => true, () => false)) continue;
+      const executable = await realpath(path).catch(() => undefined);
+      if (executable && !inVault(executable, vault)) return executable;
     }
     return undefined;
   }
@@ -71,15 +99,22 @@ export async function targets(home: string, vault: string): Promise<Target[]> {
   const codexScript = win && !codexBin && await exists(codexNpm) ? await realpath(codexNpm) : undefined;
   const safeCodexScript = codexScript && !inVault(codexScript, vault) ? codexScript : undefined;
   const desktopLocations = win ? [join(local, "AnthropicClaude", "Claude.exe"), join(local, "Programs", "Claude", "Claude.exe")] :
-    mac ? ["/Applications/Claude.app", join(home, "Applications", "Claude.app")] : ["/usr/bin/claude-desktop", "/opt/Claude/claude"];
+    mac ? ["/Applications/Claude.app", join(home, "Applications", "Claude.app")] :
+      ["/usr/bin/claude-desktop", "/opt/Claude/claude", ...applications.flatMap((dir) =>
+        [join(dir, "claude.desktop"), join(dir, "claude-desktop.desktop")])];
   const cursorLocations = win ? [join(local, "Programs", "cursor", "Cursor.exe"), join(process.env.ProgramFiles || "C:/Program Files", "Cursor", "Cursor.exe")] :
-    mac ? ["/Applications/Cursor.app", join(home, "Applications", "Cursor.app")] : ["/usr/bin/cursor", "/opt/Cursor/cursor"];
+    mac ? ["/Applications/Cursor.app", join(home, "Applications", "Cursor.app")] :
+      ["/usr/bin/cursor", "/opt/Cursor/cursor", ...applications.flatMap((dir) =>
+        [join(dir, "cursor.desktop"), join(dir, "appimagekit-cursor.desktop")])];
   const any = async (paths: string[]) => (await Promise.all(paths.map(exists))).some(Boolean);
+  const packagedClaude = packaged.has("Claude") || packaged.has("AnthropicPBC.Claude");
   return [
     { id: "codex", binary: codexBin ?? (safeCodexScript && process.execPath), script: safeCodexScript, file: codex,
-      installed: Boolean(codexBin || safeCodexScript) || await exists(codex) },
+      installed: Boolean(codexBin || safeCodexScript || codexApp) || await any([codex, ...codexBundles,
+        ...(win ? [join(local, "Packages", "OpenAI.Codex_2p2nqsd0c76g0")] : [])]) },
     { id: "claude-code", binary: claudeBin, file: claude, installed: Boolean(claudeBin) || await exists(claude) },
-    { id: "claude-desktop", file: desktop, installed: Boolean(activeDesktop) || await any(desktopLocations) },
+    { id: "claude-desktop", file: desktop, installed: Boolean(activeDesktop) || packagedClaude || await any(desktopLocations),
+      needsLaunch: packagedClaude && !activeDesktop },
     { id: "cursor", file: cursor, installed: Boolean(cursorBin) || await any([cursor, join(base, "Cursor", "User"), ...cursorLocations]) },
   ];
 }

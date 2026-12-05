@@ -8,9 +8,11 @@ import { defaults, loadSettings } from "./settings.js";
 import type { Settings } from "./settings.js";
 import { TokenSaverView, VIEW_TYPE } from "./view.js";
 import { TokenSaverSettings } from "./settings-tab.js";
+import { McpConnections } from "./mcp-connections.js";
 import { checkedModelDirectory, storageRoot } from "./storage.js";
 
 export default class TokenSaverPlugin extends Plugin {
+  readonly connections = new McpConnections(this);
   settings: Settings = defaults;
   status: WorkspaceStatus | null = null;
   revision = 0;

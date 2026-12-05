@@ -36,8 +36,14 @@ function matches(value: unknown, entry: Entry) {
 }
 
 async function examine(target: Target, home: string, key: string, entry: Entry, managed: string, desired: Buffer) {
-  if (!target.installed || (target.id === "codex" || target.id === "claude-code") && !target.binary) {
+  if (!target.installed) {
     return { status: "missing", message: "Install the client and its command-line tool if required, then refresh." } as const;
+  }
+  if ((target.id === "codex" || target.id === "claude-code") && !target.binary) {
+    return { status: "needs-cli", message: "The client was detected. Install its command-line tool, then refresh." } as const;
+  }
+  if (target.needsLaunch) {
+    return { status: "needs-launch", message: "Open Claude Desktop once to set up its profile, then refresh." } as const;
   }
   const before = await snapshot(target.file);
   const settings = await snapshot(managed);
@@ -87,7 +93,7 @@ async function setup(request: Request) {
     return { managed, desired, entry: { command: process.execPath, args: [launcher, "server", "--config", managed] } };
   }
   if (request.action === "status") {
-    return { clients: await Promise.all(available.map(async (target) => {
+    return { desktopDetection: true, clients: await Promise.all(available.map(async (target) => {
       try {
         const { entry, managed, desired } = paths(target.id);
         const current = await examine(target, home, key, entry, managed, desired);
@@ -101,7 +107,7 @@ async function setup(request: Request) {
   if (!target) throw new Error("Choose a supported AI client.");
   const { entry, managed, desired } = paths(target.id);
   const current = await examine(target, home, key, entry, managed, desired);
-  if (current.status === "missing") throw new Error(current.message);
+  if ("message" in current) throw new Error(current.message);
   if (current.status === "external") throw new Error("This registration was edited outside Token Saver. Review it in the AI client before trying again.");
   if (request.action === "test") {
     if (current.status !== "connected") throw new Error("Connect or repair this vault before testing.");

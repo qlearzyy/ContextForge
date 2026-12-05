@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/obsidian",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Token Saver desktop plugin for Obsidian",
   "type": "module",
   "private": true,
@@ -10,7 +10,7 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@contextforge/engine": "0.1.4",
+    "@contextforge/engine": "0.1.5",
     "@huggingface/tokenizers": "0.2.0",
     "onnxruntime-web": "1.31.1"
   },

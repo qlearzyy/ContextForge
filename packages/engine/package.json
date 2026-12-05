@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/engine",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Token Saver Markdown indexing and retrieval engine",
   "private": true,
   "license": "MIT",

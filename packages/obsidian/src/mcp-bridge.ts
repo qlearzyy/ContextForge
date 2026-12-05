@@ -20,7 +20,7 @@ export type Preview = {
   entry: { command: string; args: string[] };
   folders: string[]; files: string[];
 };
-type Reply = { clients?: DetectedClient[]; preview?: Preview; message?: string; backup?: string; error?: string };
+type Reply = { clients?: DetectedClient[]; desktopDetection?: boolean; preview?: Preview; message?: string; backup?: string; error?: string };
 
 export const installMessage = "Install the separate Token Saver companion, then refresh. It needs Node.js 22.20 or newer with npm.";
 const missing = (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT";

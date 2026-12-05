@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Add a collapsible MCP Connections panel to the Token Saver sidebar with status, Connect, Test connection, Repair, and Disconnect for Codex, Claude Code, Claude Desktop, and Cursor.
+- Improve desktop app detection and use Codex’s bundled registration command when accessible.
+- Link to the matching companion source ZIP and present installation steps for the current platform. Keep the existing Settings controls and manual export.
+
 ## 0.1.4
 
 - Add MCP Connections in Obsidian settings for Codex, Claude Code, Claude Desktop, and Cursor. Connect the open vault with a preview and approval, backed-up settings, and repair, disconnect, and connection testing.
