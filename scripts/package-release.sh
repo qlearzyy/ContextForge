@@ -32,11 +32,12 @@ from zipfile import ZipFile, ZipInfo
 
 timestamp = datetime.fromtimestamp(int(argv[2]), timezone.utc).timetuple()[:6]
 with ZipFile(f"token-saver-{argv[1]}-obsidian.zip", "w") as archive:
-    for name in ("main.js", "manifest.json", "styles.css"):
+    for name in ("main.js", "manifest.json", "styles.css", "LICENSE", "AUTHORS.md"):
         entry = ZipInfo(name, timestamp)
         entry.create_system = 3
         entry.external_attr = 0o100644 << 16
-        archive.writestr(entry, Path(name).read_bytes())
+        path = Path("..", name) if name in ("LICENSE", "AUTHORS.md") else Path(name)
+        archive.writestr(entry, path.read_bytes())
 PY
   sha256sum --binary main.js manifest.json styles.css "RELEASE-v$version.md" \
     "token-saver-$version-source.zip" "token-saver-$version-obsidian.zip" > SHA256SUMS.txt

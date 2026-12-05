@@ -4,6 +4,12 @@ Token Saver is a local-first context retrieval and optimization engine for AI co
 
 Upgrading from ContextForge? Update the existing Obsidian installation in place. The `contextforge` plugin ID, plug-in directory, settings, hotkeys and local indexes stay compatible. Existing `contextforge` and `contextforge-mcp` commands, launcher paths, and MCP configuration files continue to work. See the [migration guide](MIGRATION.md).
 
+## Authorship and official releases
+
+[qlearzyy](https://github.com/qlearzyy) created Token Saver, originally released as ContextForge, and maintains the project. The official source, tagged releases, SHA-256 manifests, and available build attestations are served from [qlearzyy/ContextForge](https://github.com/qlearzyy/ContextForge). [Authors](AUTHORS.md) · [Official releases](https://github.com/qlearzyy/ContextForge/releases)
+
+The MIT license permits forks, redistribution, and rebranding. Include the copyright and permission notices in all copies or substantial portions of the software, and retain applicable contributor and third-party notices. Forks and redistributed builds are unofficial unless the maintainer publishes them through the official repository. Check the release tag, asset digest, and GitHub artifact attestation when available. [MIT license](LICENSE) · [Release migration and verification](MIGRATION.md#verify-release-downloads)
+
 ## Get started
 
 Use Node.js 22.20 or newer with npm. Extract the source archive or clone the repository, then run these commands from its root.
@@ -33,7 +39,7 @@ In **Settings → Token Saver**, list exact root-relative paths for mandatory no
 
 Keyword mode is the default. To enable Semantic or Hybrid, use **Install model** in Token Saver settings. It downloads and verifies about 35 MB of pinned BGE-small assets from Hugging Face without sending vault text. The worker runs subsequent inference locally with bundled CPU WebAssembly. Indexes and model assets live under `~/.contextforge/obsidian/` outside the vault. The plugin stores settings in the vault plugin's `data.json`. Syncing or sharing that configuration may share the paths and exclusion patterns it contains.
 
-To connect an agent, expand **Connect an AI agent through MCP** and use **Copy vault MCP settings**. Save the JSON yourself and follow the client steps below using the built MCP launcher. The plugin leaves client configuration untouched. [Obsidian Community Plugin requirements](https://docs.obsidian.md/community-directory/submission-requirements-for-plugins)
+To connect an agent, open **Obsidian settings → Token Saver → MCP Connections**. The settings page guides you through installing the standalone companion and connecting the open vault. The sidebar can still copy a settings file for manual setups. [Obsidian Community Plugin requirements](https://docs.obsidian.md/community-directory/submission-requirements-for-plugins)
 
 To reproduce the desktop smoke test on Windows, build the plugin, then run the following command with Obsidian closed. The harness creates a temporary profile, cache and synthetic vault. The optional `--model-dir` argument points to an existing verified model and adds semantic and hybrid verification.
 
@@ -42,6 +48,16 @@ node packages/obsidian/test/desktop.mjs --exe "C:/Program Files/Obsidian/Obsidia
 ```
 
 ## Connect an MCP client
+
+1. Install Node.js 22.20 or newer with npm. Download and extract the source ZIP for this plugin version from GitHub Releases. Open **Install MCP Companion.cmd** on Windows or **Install MCP Companion.command** on macOS. On Linux, run `node scripts/install-mcp-companion.mjs` from the extracted folder.
+2. With the vault open, go to **Token Saver → MCP Connections**. Choose **Refresh clients** if necessary, then **Connect** for Codex, Claude Code, Claude Desktop or Cursor. Review the vault, exclusion settings, and files to change, then approve.
+3. Use **Test connection** to check local startup and the MCP handshake. Restart the client and accept its own tool approval if prompted. Use **Repair** after changing the vault settings, or **Disconnect** to remove this registration.
+
+The separate installer fetches locked packages from npm and places the companion under `~/.contextforge/mcp-companion/`. The plugin does not run the installer. To detect clients and apply approved changes, the plugin runs the installed companion and reads its installation metadata outside the vault. The companion reads client settings, uses the official Codex and Claude Code MCP commands, and merges only its entry into the Claude Desktop and Cursor user settings. It saves backups under `~/.contextforge/mcp-connections/backups/`. Keep backups private because they can contain credentials already stored in your client settings. Local indexing and the MCP connection use no network after installation. [Obsidian developer policies](https://docs.obsidian.md/community-directory/developer-policies) · [Codex MCP setup](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Claude Code MCP setup](https://code.claude.com/docs/en/mcp)
+
+Each approved connection covers one vault. The client launches the server independently, including while Obsidian is closed. Local settings, including exclusions and explicitly authorized project rules, are captured at approval. If the saved plugin settings change, the server pauses vault access until you repair the connection. For model configuration changes, repair the connection and restart the client. A connected AI client can request eligible saved notes and may send the returned context to its AI provider. Existing manually configured servers keep working.
+
+### Manual setup
 
 Save a server settings file at a location you control, for example `token-saver-mcp.json`. Replace the vault path with the folder you intend to expose to the client. Relative paths resolve from the settings file's directory. Keep an existing MCP client configuration and add just the Token Saver entry when you are ready to enable it.
 

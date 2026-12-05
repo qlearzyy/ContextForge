@@ -1,9 +1,10 @@
 {
   "id": "contextforge",
   "name": "Token Saver",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "minAppVersion": "1.15.0",
   "description": "Find, review, and export cited project context with a token budget and optional local semantic search.",
-  "author": "ContextForge contributors",
-  "isDesktopOnly": true
+  "author": "qlearzyy",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/qlearzyy/ContextForge"
 }

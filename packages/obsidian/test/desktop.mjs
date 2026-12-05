@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 
 const { values } = parseArgs({ options: {
   exe: { type: "string" }, screenshots: { type: "string" }, "model-dir": { type: "string" },
-  clipboard: { type: "boolean" }, "install-model": { type: "boolean" },
+  clipboard: { type: "boolean" }, "install-model": { type: "boolean" }, "mcp-setup": { type: "boolean" },
 } });
 assert.ok(values.exe, "Supply the local Obsidian executable with --exe");
 assert.ok(!values["install-model"] || !values["model-dir"], "Choose a download or a preinstalled model");
@@ -57,6 +57,16 @@ try {
     automatic: "manual", excludeFolders: ["private"], mandatoryNotes: ["required.md"],
     projectRules: ["rules.md"], tokenBudget: 600,
   });
+  const cursorConfig = join(home, ".cursor", "mcp.json");
+  const existingClientConfig = { mcpServers: { unrelated: { command: "unrelated" } } };
+  if (values["mcp-setup"]) {
+    const companion = join(home, ".contextforge", "mcp-companion");
+    const program = (name) => JSON.stringify(new URL("../../mcp/dist/" + name + ".js", import.meta.url).href);
+    await write(join(companion, "install.json"), { protocol: 1, node: await realpath(process.execPath) });
+    await write(join(companion, "launch.mjs"), "const [, , task] = process.argv; process.argv.splice(2, 1); await import(task === 'setup' ? " +
+      program("setup") + " : " + program("main") + ");");
+    await write(cursorConfig, existingClientConfig);
+  }
   await write(join(root, "queue-current.md"), "---\r\nstatus: active\r\ntopic: queue\r\ndecision: preserve\r\nsupersedes: queue-archive.md\r\n---\r\n# Queue recovery\r\n\r\nKeep in-flight work until the queue drains.\r\n\r\n[[private/vault]] [[sensitive]]\r\n");
   await write(join(root, "queue-archive.md"), "---\nstatus: archived\ntopic: queue\ndecision: drop\n---\n# Queue recovery\n\nDrop in-flight work on restart.\n");
   await write(join(root, "rules.md"), "# Release policy\n\nRetain rollback evidence before changing queue recovery.\n");
@@ -81,7 +91,9 @@ try {
     "--user-data-dir=" + profile, "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + port,
   ], {
     env: { ...process.env, APPDATA: privateAppData, LOCALAPPDATA: privateAppData,
-      USERPROFILE: home, HOME: home, XDG_CONFIG_HOME: privateAppData },
+      USERPROFILE: home, HOME: home, XDG_CONFIG_HOME: privateAppData,
+      CODEX_HOME: join(home, "codex"), CLAUDE_CONFIG_DIR: join(home, "claude-code"),
+      CLAUDE_USER_DATA_DIR: join(home, "claude-desktop") },
     stdio: "ignore",
   });
   const resourceTiming = await until("isolated renderer", async () => {
@@ -311,6 +323,48 @@ try {
   await js("app.setting.open(); true");
   await js("app.setting.openTabById('contextforge'); true");
   await until("plugin settings", () => js('Boolean(app.setting.activeTab?.containerEl.querySelector(\'input[aria-label="Token budget"]\'))'));
+  if (values["mcp-setup"]) {
+    const row = `Array.from(app.setting.activeTab.containerEl.querySelectorAll(".setting-item")).find(row =>
+      row.querySelector(".setting-item-name")?.textContent === "Cursor")`;
+    const press = (element) => js(`(() => {
+      const el = ${element};
+      if (!el || el.disabled) return false;
+      el.click();
+      return true;
+    })()`);
+    const click = (name) => press(`(() => {
+      const row = ${row};
+      return Array.from(row?.querySelectorAll("button") ?? []).find(el => el.textContent === ${JSON.stringify(name)});
+    })()`);
+    const documents = `[document, app.setting.activeTab.containerEl.ownerDocument]`;
+    const modal = (name) => press(`${documents}.flatMap(doc => Array.from(doc.querySelectorAll(".modal button")))
+      .find(el => el.textContent === ${JSON.stringify(name)})`);
+    await until("Cursor detected in settings", () => click("Connect"));
+    await until("configuration preview", () =>
+      js(`${documents}.some(doc => Array.from(doc.querySelectorAll(".modal"))
+        .some(el => el.textContent.includes("Client configuration")))`), 10_000)
+      .catch(async (error) => {
+        console.error(await js(`({ status: (${row})?.querySelector(".setting-item-description")?.textContent,
+          setup: Array.from(app.setting.activeTab.containerEl.querySelectorAll(".setting-item")).find(row =>
+            row.querySelector(".setting-item-name")?.textContent === "Set up Token Saver")?.textContent,
+          notices: ${documents}.flatMap(doc => Array.from(doc.querySelectorAll(".notice")).map(el => el.textContent)),
+          modals: ${documents}.flatMap(doc => Array.from(doc.querySelectorAll(".modal-title")).map(el => el.textContent)) })`));
+        throw error;
+      });
+    assert.deepEqual(JSON.parse(await readFile(cursorConfig, "utf8")), existingClientConfig);
+    await until("cancel button", () => modal("Cancel"));
+    assert.deepEqual(JSON.parse(await readFile(cursorConfig, "utf8")), existingClientConfig);
+    await until("Connect after cancel", () => click("Connect"));
+    await until("approve configuration", () => modal("Approve and connect"));
+    await until("registered server in isolated Cursor", () =>
+      readFile(cursorConfig, "utf8").then((value) => Object.keys(JSON.parse(value).mcpServers).some((key) => key.startsWith("token-saver-"))));
+    await until("test connection action", () => click("Test connection"));
+    await until("successful connection test", () => js(`${documents}.some(doc => doc.body.innerText.includes("responded to the MCP handshake"))`));
+    await until("disconnect action", () => click("Disconnect"));
+    await until("approve disconnect", () => modal("Approve and disconnect"));
+    await until("unrelated registration preserved", () => readFile(cursorConfig, "utf8")
+      .then((value) => JSON.stringify(JSON.parse(value)) === JSON.stringify(existingClientConfig)));
+  }
   await js(`(() => {
     const container = app.setting.activeTab.containerEl;
     const preset = Array.from(container.querySelectorAll("select")).find((select) => select.querySelector('option[value="thorough"]'));

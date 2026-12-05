@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- Add MCP Connections in Obsidian settings for Codex, Claude Code, Claude Desktop, and Cursor. Connect the open vault with a preview and approval, backed-up settings, and repair, disconnect, and connection testing.
+- Add a separate companion installer. The client can start Token Saver while Obsidian is closed. Existing MCP configurations and both launcher names remain supported.
+- Credit qlearzyy as the original creator and maintainer. Identify the official repository in the plugin and documentation, and retain MIT and contributor notices in the release packages.
+
 ## 0.1.3
 
 - Rebrand the Obsidian display name, sidebar, documentation and new release archives as Token Saver. Existing installs retain their plugin ID, settings, indexes, models and saved sidebar state.

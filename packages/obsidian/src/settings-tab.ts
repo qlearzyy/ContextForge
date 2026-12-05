@@ -3,12 +3,25 @@ import type { App, Setting, SettingDefinitionItem, SettingDefinitionRender } fro
 import type TokenSaverPlugin from "./plugin.js";
 import { automaticModes, exactNote, isOption, lines, modes, parseBudget, presets } from "./settings.js";
 import type { Settings } from "./settings.js";
+import { McpConnections } from "./mcp-connections.js";
 
 export class TokenSaverSettings extends PluginSettingTab {
-  constructor(app: App, private readonly plugin: TokenSaverPlugin) { super(app, plugin); }
+  private readonly connections: McpConnections;
+  constructor(app: App, private readonly plugin: TokenSaverPlugin) {
+    super(app, plugin);
+    this.connections = new McpConnections(plugin);
+  }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
+      { type: "group", heading: "About Token Saver", items: [
+        { name: "Official source and releases", render: (row) => {
+          const description = createFragment();
+          description.append("Created and maintained by qlearzyy. ");
+          description.createEl("a", { text: "qlearzyy/ContextForge on GitHub", href: "https://github.com/qlearzyy/ContextForge" });
+          row.setDesc(description);
+        } },
+      ] },
       { type: "group", heading: "Retrieval defaults", items: [
         { name: "Retrieval mode", desc: "Open the sidebar in this mode.", control: { type: "dropdown", key: "mode", options: modes } },
         { name: "Context preset", desc: "Choose how much optional and linked evidence to include.", control: { type: "dropdown", key: "context", options: presets } },
@@ -38,6 +51,7 @@ export class TokenSaverSettings extends PluginSettingTab {
         this.pathList("Excluded files", "Root-relative paths or glob patterns. Enter one per line.", "excludeFiles"),
         this.pathList("Sensitive files", "Extra file exclusions. Whole-note sensitive: true and #sensitive markers are always enforced.", "sensitiveFiles"),
       ] },
+      this.connections.definitions(),
       { type: "group", heading: "Local semantic model", items: [
         { name: "BGE-small model", desc: "A one-time, optional 35 MB download from Hugging Face. Subsequent inference runs offline in the worker.",
           render: (row) => this.renderModel(row) },

@@ -12,10 +12,15 @@ const pathText = z.string().min(1).max(4096);
 const paths = z.array(pathText).max(256);
 const count = (min: number, max: number) => z.number().int().min(min).max(max);
 
-const schema = z.strictObject({
+export const configSchema = z.strictObject({
   cacheDirectory: pathText.optional(),
   responseFormat: z.enum(["json-text", "structured"]).default("json-text"),
   toolProfile: z.enum(["full", "task"]).default("full"),
+  obsidianPolicy: z.strictObject({
+    configDir: pathText.refine((value) => value.split("/").every((part) =>
+      part !== "." && part !== ".." && /^[^\\/:*?"<>|\x00-\x1f]+$/.test(part))),
+    digest: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
+  }).optional(),
   vaults: z.array(z.strictObject({
     id: vaultId,
     path: pathText,
@@ -42,7 +47,7 @@ const schema = z.strictObject({
   })).min(1).max(16),
 });
 
-type Settings = z.infer<typeof schema>;
+type Settings = z.infer<typeof configSchema>;
 type ResolvedVault = Omit<Settings["vaults"][number], "tokenBudget"> & {
   sourceRoot: string;
   rootIdentity: string;
@@ -63,10 +68,10 @@ function contains(root: string, path: string): boolean {
   return part === "" || (!isAbsolute(part) && part !== ".." && !part.startsWith(".." + sep));
 }
 
-export async function readConfig(filename: string) {
+export async function readConfig(filename: string, contents?: Buffer) {
   const location = resolve(filename);
   const base = dirname(location);
-  const parsed = schema.safeParse(JSON.parse(await readFile(location, "utf8")));
+  const parsed = configSchema.safeParse(JSON.parse(contents?.toString("utf8") ?? await readFile(location, "utf8")));
   if (!parsed.success) {
     throw new ServiceError("invalid_config", "Invalid settings at " + parsed.error.issues[0]?.path.join("."));
   }
@@ -88,7 +93,10 @@ export async function readConfig(filename: string) {
     const embeddings = vault.embeddings && { ...vault.embeddings, modelDirectory: resolve(base, vault.embeddings.modelDirectory) };
     vaults.push({ ...vault, sourceRoot, rootIdentity: identity(rootStats), tokenBudget, cacheDirectory, embeddings });
   }
-  return { vaults, responseFormat: config.responseFormat, toolProfile: config.toolProfile };
+  if (config.obsidianPolicy && vaults.length !== 1) {
+    throw new ServiceError("invalid_config", "An Obsidian-managed connection requires a single vault.");
+  }
+  return { vaults, responseFormat: config.responseFormat, toolProfile: config.toolProfile, obsidianPolicy: config.obsidianPolicy };
 }
 
 export type Configuration = Awaited<ReturnType<typeof readConfig>>;

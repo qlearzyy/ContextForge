@@ -9,10 +9,10 @@
 
 ## Verify release downloads
 
-Use the SHA-256 manifest for the release you downloaded. While the public repository is named `qlearzyy/ContextForge`, verify the matching build attestation with this command. Substitute the asset filename and exact release tag as needed.
+Find official assets in [qlearzyy/ContextForge Releases](https://github.com/qlearzyy/ContextForge/releases). Use the SHA-256 manifest for the release you downloaded. Verify the matching build attestation with this command. Substitute the asset filename and exact release tag as needed.
 
 ```sh
-gh attestation verify main.js --repo qlearzyy/ContextForge --signer-workflow qlearzyy/ContextForge/.github/workflows/release.yml --source-ref refs/tags/0.1.3
+gh attestation verify main.js --repo qlearzyy/ContextForge --signer-workflow qlearzyy/ContextForge/.github/workflows/release.yml --source-ref refs/tags/0.1.4
 ```
 
 After an approved repository rename, verify newly signed releases using the repository name from their signing certificates. For pre-rename releases, download the attestation bundle through the current repository path and use the original `qlearzyy/ContextForge` signer and workflow with `--bundle`. Compare the verified certificate's `sourceRepositoryIdentifier` with the current repository's unchanged numeric ID. [GitHub's verification procedure for renamed repositories](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline#confirming-the-repository-in-an-offline-environment)

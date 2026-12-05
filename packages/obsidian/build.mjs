@@ -121,7 +121,7 @@ function inputsBySize(metafile) {
 
 await Promise.all([
   readText("../../manifest.json").then((text) => writeFile(join(dist, "manifest.json"), text)),
-  readText("styles.css").then((text) => writeFile(join(dist, "styles.css"), text)),
+  readText("styles.css").then((text) => writeFile(join(dist, "styles.css"), "/*!\n" + projectLicense + "*/\n" + text)),
   writeFile(join(dist, "bundle-report.json"), JSON.stringify({
     mainBytes: Buffer.byteLength(await readText(main)),
     ui: inputsBySize(built.metafile), worker: inputsBySize(worker.metafile),
