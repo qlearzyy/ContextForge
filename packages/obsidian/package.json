@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/obsidian",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,7 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@contextforge/engine": "0.1.1",
+    "@contextforge/engine": "0.1.2",
     "@huggingface/tokenizers": "0.2.0",
     "onnxruntime-web": "1.31.1"
   },

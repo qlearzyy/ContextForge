@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Normalize build inputs and produce release assets and attestations from the exact version tag.
+- Reduce the Obsidian bundle with lossless compression of its existing tokenizer vocabulary and WebAssembly runtime.
+- Reject redirected plugin storage paths and use the sidebar's window for explicit clipboard writes.
+
 ## 0.1.1
 
 - Make ContextForge settings searchable from Obsidian’s Settings using the declarative API.

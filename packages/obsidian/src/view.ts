@@ -194,7 +194,7 @@ export class ContextForgeView extends ItemView {
     this.displayed = result.context ? plan : undefined;
     this.setMessage(result.selected.length ? "Context is up to date" : "No context matched. Try a more specific query.");
     if (exporting === "copy" && result.context) {
-      await navigator.clipboard.writeText(result.context);
+      await this.writeClipboard(result.context);
       new Notice("Context copied");
     } else if (exporting === "save" && result.context) {
       this.saveFile(result.context);
@@ -204,6 +204,12 @@ export class ContextForgeView extends ItemView {
   private async export(download: boolean) {
     const plan = this.displayed;
     if (plan) await this.withAction(() => this.retrieve(plan, download ? "save" : "copy"));
+  }
+
+  private async writeClipboard(text: string) {
+    const clipboard = this.contentEl.ownerDocument.defaultView?.navigator.clipboard;
+    if (!clipboard) throw new Error("The clipboard is unavailable in this window.");
+    await clipboard.writeText(text);
   }
 
   private saveFile(context: string) {
@@ -300,9 +306,13 @@ export class ContextForgeView extends ItemView {
     details.createEl("pre", { cls: "cf-text", text: "node <ContextForge>/packages/mcp/bin/contextforge-mcp.js --config <vault-settings.json>" });
     this.registerDomEvent(copy, "click", () => {
       void this.withAction(async () => {
+        const revision = this.plugin.revision;
         const result = await this.plugin.run("mcpConfig", undefined);
         if (!this.openView) return;
-        await navigator.clipboard.writeText(result);
+        if (revision !== this.plugin.revision) {
+          throw new Error("Vault settings changed. Copy the updated MCP settings again.");
+        }
+        await this.writeClipboard(result);
         new Notice("Vault MCP settings copied");
       });
     });

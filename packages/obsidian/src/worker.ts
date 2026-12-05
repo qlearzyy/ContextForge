@@ -10,7 +10,7 @@ import type { Request, Response, SearchResult, WorkspaceStatus } from "./protoco
 import { exclusions, loadSettings } from "./settings.js";
 import type { Settings } from "./settings.js";
 import { createWasmEncoder } from "./wasm-encoder.js";
-import { modelDirectory } from "./storage.js";
+import { cacheFiles, checkedModelDirectory, checkStorage } from "./storage.js";
 
 export interface WorkerOptions {
   vaultRoot: string;
@@ -24,7 +24,6 @@ interface Channel {
 }
 
 export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerOptions, channel: Channel) {
-  const modelDir = modelDirectory(base);
   const rootReady = realpath(vaultRoot).then(async (root) => {
     const info = await lstat(root, { bigint: true });
     if (!info.isDirectory()) throw new Error("Vault must be a local directory.");
@@ -56,6 +55,7 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
     const filters = exclusions(settings, configDir);
     const nextPolicy = JSON.stringify(filters);
     try {
+      await checkStorage(base, cache, cacheFiles);
       const snapshot = await indexMarkdown(root, { ...filters, cacheDirectory: cache, expectedSourceRoot: root });
       await checkRoot();
       const previous = cached;
@@ -76,7 +76,8 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
 
   async function status(snapshot: IndexResult): Promise<WorkspaceStatus> {
     const { cache } = await rootReady;
-    const sizes = await Promise.all(["contextforge-index.json", "contextforge-embeddings.bin"].map(async (name) => {
+    await checkStorage(base, cache, cacheFiles);
+    const sizes = await Promise.all(cacheFiles.map(async (name) => {
       try { return (await stat(join(cache, name))).size; } catch { return 0; }
     }));
     return {
@@ -107,6 +108,8 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
       if (plan.mode !== "keyword") {
         const { cache } = await rootReady;
         try {
+          const modelDir = await checkedModelDirectory(base);
+          await checkStorage(base, cache, cacheFiles);
           encoder ??= createWasmEncoder(modelDir);
           state.semantic ??= await buildSemanticIndex(state.snapshot, encoder, { cacheDirectory: cache, batchSize: 4 });
           ranking = { mode: plan.mode, similarities: await state.semantic.similarities(plan.query) };
@@ -146,9 +149,10 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
         const state = await current(settings);
         return verify(state.snapshot, [request.payload.sourcePath], settings);
       }
-      case "modelStatus": return hasVerifiedBgeModel(modelDir);
+      case "modelStatus": return hasVerifiedBgeModel(await checkedModelDirectory(base));
       case "clearCache": {
-        const { cache } = await rootReady;
+        const { cache } = await checkRoot();
+        await checkStorage(base, cache, cacheFiles);
         await rm(join(cache, "contextforge-embeddings.bin"), { force: true });
         if (request.payload === "all") {
           await rm(join(cache, "contextforge-index.json"), { force: true });
@@ -166,6 +170,7 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
         if (lists.some((paths) => paths.length > 256 || paths.some((path) => path.length > 4096))) {
           throw new Error("MCP configuration exceeds the server's path-list limits. Review the settings before connecting.");
         }
+        const modelDir = await checkedModelDirectory(base);
         const embeddings = await hasVerifiedBgeModel(modelDir) ? { modelDirectory: modelDir } : undefined;
           return JSON.stringify({ toolProfile: "task", vaults: [{
           id: "project", path: root, ...filters, projectRules: settings.projectRules,
@@ -185,7 +190,7 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
       catch (error) {
         // Only fixed, operator-facing errors cross the boundary.
         const message = error instanceof Error ? error.message : "";
-        const safe = /^(?:Vault (?:must|location)|Index refresh|Semantic search|Model verification|Notes changed|MCP configuration)/.test(message);
+        const safe = /^(?:Vault (?:must|location)|Index refresh|Semantic search|Model verification|Notes changed|MCP configuration|ContextForge storage)/.test(message);
         reply = { id: request.id, error: safe ? message : "ContextForge could not finish this action. Check local disk access and try again." };
       }
       channel.send(reply);

@@ -8,7 +8,7 @@ import { defaults, loadSettings } from "./settings.js";
 import type { Settings } from "./settings.js";
 import { ContextForgeView, VIEW_TYPE } from "./view.js";
 import { ContextForgeSettings } from "./settings-tab.js";
-import { modelDirectory, storageRoot } from "./storage.js";
+import { checkedModelDirectory, storageRoot } from "./storage.js";
 
 export default class ContextForgePlugin extends Plugin {
   settings: Settings = defaults;
@@ -86,12 +86,13 @@ export default class ContextForgePlugin extends Plugin {
 
   private async downloadModel() {
     try {
-      await downloadBgeModel(modelDirectory(storageRoot), async (url) => {
+      await downloadBgeModel(await checkedModelDirectory(storageRoot), async (url) => {
         if (!this.active) throw new Error("ContextForge is inactive.");
         const response = await requestUrl({ url, method: "GET", throw: false });
         if (response.status < 200 || response.status >= 300 || !this.active) {
           throw new Error("Model download interrupted or unavailable.");
         }
+        await checkedModelDirectory(storageRoot);
         return [new Uint8Array(response.arrayBuffer)];
       });
       if (this.active) this.modelReady = true;

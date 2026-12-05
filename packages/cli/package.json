@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -12,6 +12,6 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@contextforge/engine": "0.1.1"
+    "@contextforge/engine": "0.1.2"
   }
 }

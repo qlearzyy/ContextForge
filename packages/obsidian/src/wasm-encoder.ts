@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { bgeModelRevision, bgeQueryPrefix, hasVerifiedBgeModel } from "@contextforge/engine";
 import type { EmbeddingEncoder } from "@contextforge/engine";
+import { unpackWasm } from "./wasm-payload.js";
 
 function parseModelJson(text: string): object {
   const value: unknown = JSON.parse(text);
@@ -21,7 +22,7 @@ export function createWasmEncoder(directory: string): EmbeddingEncoder & { dispo
       import("onnxruntime-web/wasm"), import("@huggingface/tokenizers"), import("contextforge:wasm"),
     ]);
     ort.env.wasm.numThreads = 1;
-    ort.env.wasm.wasmBinary ??= brotliDecompressSync(Buffer.from(compressed, "base64"));
+    ort.env.wasm.wasmBinary ??= brotliDecompressSync(unpackWasm(compressed));
 
     const [vocabulary, config, weights] = await Promise.all([
       readFile(join(directory, "tokenizer.json"), "utf8"),

@@ -1,6 +1,6 @@
 {
   "name": "@contextforge/engine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
-    "gpt-tokenizer": "^4.1.2",
+    "gpt-tokenizer": "4.1.2",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-frontmatter": "^2.0.1",
     "micromark-extension-frontmatter": "^2.0.0",

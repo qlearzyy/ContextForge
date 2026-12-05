@@ -141,3 +141,30 @@ test("bundled WebAssembly model ranks an isolated vault offline and reuses the g
   assert.equal(second.status.reused, 2);
   assert.ok(second.status.cacheBytes > 0);
 });
+
+test("refuses redirected plugin caches and model directories", async (t) => {
+  const { root, home, temp, run } = await setup(t);
+  await writeFile(join(root, "safe.md"), "# Safe fixture\n");
+  const target = join(temp, "unrelated");
+  const storage = join(home, ".contextforge", "obsidian");
+  await mkdir(storage, { recursive: true });
+  await mkdir(target);
+  const sentinel = join(target, "contextforge-index.json");
+  await writeFile(sentinel, "leave this file alone");
+  await symlink(target, join(storage, "indexes"), "junction");
+  await symlink(target, join(storage, "models"), "junction");
+  await assert.rejects(run("refresh"), /Index refresh failed/);
+  await assert.rejects(run("clearCache", "all"), /ContextForge storage/);
+  await assert.rejects(run("modelStatus"), /ContextForge storage/);
+  await assert.rejects(run("mcpConfig"), /ContextForge storage/);
+  assert.equal(await readFile(sentinel, "utf8"), "leave this file alone");
+  assert.deepEqual(await readdir(target), ["contextforge-index.json"]);
+});
+
+test("compressed WASM payload round-trips complete and partial groups", async () => {
+  const { packWasm, unpackWasm } = await import("../src/wasm-payload.ts");
+  for (const length of [0, 1, 2, 3, 4, 1027, 1028]) {
+    const bytes = Buffer.from(Array.from({ length }, (_, i) => ((i * 193) ^ (i >>> 8)) & 255));
+    assert.deepEqual(unpackWasm(packWasm(bytes)), bytes);
+  }
+});

@@ -182,6 +182,37 @@ try {
   assert.doesNotMatch(coldKeyword.results, /PRIVATE-SMOKE-SENTINEL|SENSITIVE-SMOKE-SENTINEL/);
   const warmKeyword = await search("queue recovery");
   assert.deepEqual(warmKeyword.metrics, coldKeyword.metrics);
+  const clipboardTrace = await js(`(async () => {
+    const panel = document.querySelector(".cf-panel");
+    const writes = [];
+    const buttons = Array.from(panel.querySelectorAll("button"));
+    const [leaf] = app.workspace.getLeavesOfType("contextforge-context");
+    const view = leaf.view;
+    if (typeof view.writeClipboard !== "function") throw new Error("Clipboard write action is missing");
+    view.writeClipboard = async (text) => { writes.push(text); };
+    const idle = async () => {
+      const deadline = performance.now() + 15000;
+      while (panel.getAttribute("aria-busy") === "true" && performance.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+    };
+    try {
+      panel.querySelector("form").requestSubmit();
+      await idle();
+      const writesAfterSearch = writes.length;
+      buttons.find(el => el.textContent === "Copy context").click();
+      await idle();
+      buttons.find(el => el.textContent === "Copy vault MCP settings").click();
+      await idle();
+      return { writes, writesAfterSearch };
+    } finally {
+      delete view.writeClipboard;
+    }
+  })()`);
+  assert.equal(clipboardTrace.writesAfterSearch, 0);
+  assert.equal(clipboardTrace.writes.length, 2);
+  assert.match(clipboardTrace.writes[0], /Keep in-flight work/);
+  assert.equal(JSON.parse(clipboardTrace.writes[1]).toolProfile, "task");
   const narrowColumns = await js(`(() => {
     const panel = document.querySelector(".cf-panel");
     const controls = panel.querySelector(".cf-controls");
@@ -315,6 +346,7 @@ try {
     coldSemantic: hasModel ? timing(miss) : undefined,
     warmHybrid: hasModel ? timing(recovered) : undefined,
     memBefore, memKeyword, memSemantic, verifiedClipboardMatchesDownload: copied !== undefined,
+    verifiedExplicitClipboardActions: true,
   }, null, 2));
 } catch (error) {
   if (diagnostics.length) console.error(diagnostics.slice(-10));

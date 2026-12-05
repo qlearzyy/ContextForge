@@ -14,6 +14,8 @@ const artifacts = [
   ["onnx/model_quantized.onnx", "6c9c6101a956d62dfb5e7190c538226c0c5bb9cb27b651234b6df063ee7dbfe4", 36_000_000],
 ] as const;
 
+export const bgeArtifactPaths = artifacts.map(([path]) => path);
+
 async function checkArtifact(path: string, expected: string, limit: number): Promise<"verified" | "missing" | "invalid"> {
   let file;
   try {
