@@ -31,12 +31,17 @@ jobs:
       - run: npm run build
       - name: Record plugin artifact hashes
         if: matrix.node == '22.20.0'
-        run: node scripts/plugin-build-hashes.mjs
+        run: |
+          node -p "JSON.stringify(process.versions)"
+          node scripts/plugin-build-hashes.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.node == '22.20.0'
         with:
           name: plugin-hashes-${{ matrix.os }}
-          path: packages/obsidian/dist/SHA256SUMS.txt
+          path: |
+            packages/obsidian/dist/SHA256SUMS.txt
+            packages/obsidian/dist/main.js
+            packages/obsidian/dist/bundle-report.json
           if-no-files-found: error
       - name: Fetch verified CPU model
         if: matrix.node == '22.20.0'
