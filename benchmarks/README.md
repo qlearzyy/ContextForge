@@ -1,4 +1,4 @@
-# ContextForge benchmarks
+# Token Saver benchmarks
 
 The Phase 7 work has two tracks. The offline checks exercise the retriever and export paths, while the coding-agent pilot measures total usage and task outcomes. Vault or tool payload token counts use the local `o200k_base` tokenizer. Model usage comes from the coding client or provider.
 
@@ -46,7 +46,7 @@ node packages/obsidian/test/desktop.mjs --exe "C:/Program Files/Obsidian/Obsidia
 
 - **A · Normal tools.** Give the agent the task and the project copy. It discovers notes through its usual local filesystem and search tools.
 - **B · Full Markdown.** Add every fixture note and its path to the first prompt. Keep the same code, notes on disk, and normal tools available.
-- **C · ContextForge MCP.** Give the agent the same task and project with the local ContextForge MCP server available. Ask it to use MCP first and keep ordinary filesystem tools available for recovery. Record filesystem fallback separately.
+- **C · Token Saver MCP.** Give the agent the same task and project with the local Token Saver MCP server available. Ask it to use MCP first and keep ordinary filesystem tools available for recovery. Record filesystem fallback separately.
 
 The pilot pairs a settlement replay bug with a retry-planner feature. Both require understanding an existing module and documenting a conflict. The feature also requires requirements from multiple sources. The orders are A/B/C for the bug and B/C/A for the feature. Six runs explore feasibility and instrumentation, with one result per task and condition.
 
@@ -73,10 +73,10 @@ Dry-run local counts are 99–108 tokens for A/C user prompts and 1,901–1,995 
 
 ## Approved two-session pilot
 
-The reduced trial used only the settlement replay bug. A used normal filesystem and search tools. B had ContextForge MCP available with keyword retrieval, a Balanced default, and a 600-token target. Each had a fresh ephemeral Codex thread, an identical prompt and starting files, and the same Windows MXC filesystem and network permissions. A sandbox probe confirmed neither thread could read or write a host-only test file. The authenticated Codex catalog confirmed `gpt-6.2-sol` with Medium reasoning, and both threads used that ID on Codex CLI 0.173.0-alpha.4.1. The catalog exposed the model ID without a dated snapshot. The client provides no enforceable cumulative token cap for an agent session. Both sessions completed under the six-minute deadline with zero session retries and no transport retry reported.
+The reduced trial used only the settlement replay bug. A used normal filesystem and search tools. B had Token Saver MCP available with keyword retrieval, a Balanced default, and a 600-token target. Each had a fresh ephemeral Codex thread, an identical prompt and starting files, and the same Windows MXC filesystem and network permissions. A sandbox probe confirmed neither thread could read or write a host-only test file. The authenticated Codex catalog confirmed `gpt-6.2-sol` with Medium reasoning, and both threads used that ID on Codex CLI 0.173.0-alpha.4.1. The catalog exposed the model ID without a dated snapshot. The client provides no enforceable cumulative token cap for an agent session. Both sessions completed under the six-minute deadline with zero session retries and no transport retry reported.
 
 - **A · Normal tools** · 116,418 total tokens, 115,185 input, 102,528 cached input, 1,233 output, 92 reasoning output, and 38.94 seconds.
-- **B · ContextForge MCP** · 142,708 total tokens, 140,865 input, 125,952 cached input, 1,843 output, 109 reasoning output, and 50.65 seconds.
+- **B · Token Saver MCP** · 142,708 total tokens, 140,865 input, 125,952 cached input, 1,843 output, 109 reasoning output, and 50.65 seconds.
 - **Difference** · B used **26,290 more total tokens**. Savings calculated as `(A - B) / A` were **−22.58%**. B used 14,913 uncached input tokens compared with 12,657 for A. Counts are the final cumulative usage reported by Codex. Cached input is a subset of input, and reasoning output is a subset of output.
 - **Correctness** · Both passed the public smoke test and all six acceptance checks, with zero missed requirements and no source-note edits. Both consulted the applicable contract, ordering rules and archived runbook, and cited them in their reports.
 - **Tools** · A issued eight shell calls and one file-change action. B issued ten shell calls, one file-change action, and five MCP calls. The MCP calls were one search, one project-rules call and three full-note reads. Codex reported 497 ms in summed MCP call durations. The local tokenizer counted 47 argument tokens, 748 serialized MCP result tokens including 594 response text tokens, and 923 tokens for the seven definitions returned to the client inventory. These counts describe the recorded tool payloads and do not isolate their cost in the provider's cumulative usage.

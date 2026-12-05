@@ -1,11 +1,11 @@
 import { Notice, PluginSettingTab } from "obsidian";
 import type { App, Setting, SettingDefinitionItem, SettingDefinitionRender } from "obsidian";
-import type ContextForgePlugin from "./plugin.js";
+import type TokenSaverPlugin from "./plugin.js";
 import { automaticModes, exactNote, isOption, lines, modes, parseBudget, presets } from "./settings.js";
 import type { Settings } from "./settings.js";
 
-export class ContextForgeSettings extends PluginSettingTab {
-  constructor(app: App, private readonly plugin: ContextForgePlugin) { super(app, plugin); }
+export class TokenSaverSettings extends PluginSettingTab {
+  constructor(app: App, private readonly plugin: TokenSaverPlugin) { super(app, plugin); }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
@@ -51,7 +51,7 @@ export class ContextForgeSettings extends PluginSettingTab {
             finally { button.setDisabled(false); }
           })).addButton((button) => button.setButtonText("Clear all caches").onClick(async () => {
             button.setDisabled(true);
-            try { await this.plugin.clearCache("all"); new Notice("ContextForge caches cleared"); }
+            try { await this.plugin.clearCache("all"); new Notice("Token Saver caches cleared"); }
             catch (error) { this.plugin.notice(error); }
             finally { button.setDisabled(false); }
           }));
@@ -124,6 +124,6 @@ export class ContextForgeSettings extends PluginSettingTab {
 
   private async save<K extends keyof Settings>(key: K, value: Settings[K]) {
     try { await this.plugin.update(key, value); }
-    catch { new Notice("ContextForge could not save settings. Check the vault configuration directory."); }
+    catch { new Notice("Token Saver could not save settings. Check the vault configuration directory."); }
   }
 }

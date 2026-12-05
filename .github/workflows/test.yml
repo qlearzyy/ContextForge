@@ -45,7 +45,7 @@ jobs:
           if-no-files-found: error
       - name: Fetch verified CPU model
         if: matrix.node == '22.20.0'
-        run: node packages/cli/bin/contextforge.js model download --model-dir ".contextforge/ci-model"
+        run: node packages/cli/bin/token-saver.js model download --model-dir ".contextforge/ci-model"
       - name: Regression and Obsidian worker tests with CPU inference
         if: matrix.node == '22.20.0'
         env:

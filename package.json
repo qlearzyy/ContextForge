@@ -1,6 +1,7 @@
 {
-  "name": "contextforge",
-  "version": "0.1.2",
+  "name": "token-saver",
+  "version": "0.1.3",
+  "description": "Token Saver local context retrieval and optimization",
   "private": true,
   "license": "MIT",
   "engines": {

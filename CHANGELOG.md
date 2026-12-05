@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Rebrand the Obsidian display name, sidebar, documentation and new release archives as Token Saver. Existing installs retain their plugin ID, settings, indexes, models and saved sidebar state.
+- Add `token-saver` and `token-saver-mcp` commands alongside the ContextForge commands. Existing MCP configs and tool names keep working.
+- Require plugin cache and model paths to stay within the Obsidian storage directory before checking for redirected paths.
+
 ## 0.1.2
 
 - Normalize build inputs and produce release assets and attestations from the exact version tag.

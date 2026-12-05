@@ -93,6 +93,7 @@ test("single-file worker shares Phase 4 provenance, policy, budget, token counti
   assert.equal(mcp.toolProfile, "task");
   const [config] = mcp.vaults;
   assert.ok(config.excludeFolders.includes("vault-config"));
+  assert.ok(config.excludeFolders.includes(".obsidian"));
   assert.equal(config.mode, "keyword");
   const manyExclusions = { excludeFiles: [...Array.from({ length: 256 }, (_, i) => "other-" + i + ".md"), "current.md"] };
   assert.equal(await run("citation", { sourcePath: "current.md", startLine: 8, endLine: 8 }, manyExclusions), false);
@@ -154,9 +155,9 @@ test("refuses redirected plugin caches and model directories", async (t) => {
   await symlink(target, join(storage, "indexes"), "junction");
   await symlink(target, join(storage, "models"), "junction");
   await assert.rejects(run("refresh"), /Index refresh failed/);
-  await assert.rejects(run("clearCache", "all"), /ContextForge storage/);
-  await assert.rejects(run("modelStatus"), /ContextForge storage/);
-  await assert.rejects(run("mcpConfig"), /ContextForge storage/);
+  await assert.rejects(run("clearCache", "all"), /Token Saver storage/);
+  await assert.rejects(run("modelStatus"), /Token Saver storage/);
+  await assert.rejects(run("mcpConfig"), /Token Saver storage/);
   assert.equal(await readFile(sentinel, "utf8"), "leave this file alone");
   assert.deepEqual(await readdir(target), ["contextforge-index.json"]);
 });

@@ -19,8 +19,8 @@ out=release-assets
 mkdir "$out"
 cp packages/obsidian/dist/{main.js,manifest.json,styles.css} "$out"
 cp "RELEASE-v$version.md" "$out"
-git archive --format=zip --prefix="contextforge-$version/" \
-  --output="$out/contextforge-$version-source.zip" "refs/tags/$version^{commit}"
+git archive --format=zip --prefix="token-saver-$version/" \
+  --output="$out/token-saver-$version-source.zip" "refs/tags/$version^{commit}"
 (
   cd "$out"
   epoch=$(git show -s --format=%ct HEAD)
@@ -31,14 +31,14 @@ from sys import argv
 from zipfile import ZipFile, ZipInfo
 
 timestamp = datetime.fromtimestamp(int(argv[2]), timezone.utc).timetuple()[:6]
-with ZipFile(f"contextforge-{argv[1]}-obsidian.zip", "w") as archive:
+with ZipFile(f"token-saver-{argv[1]}-obsidian.zip", "w") as archive:
     for name in ("main.js", "manifest.json", "styles.css"):
         entry = ZipInfo(name, timestamp)
         entry.create_system = 3
         entry.external_attr = 0o100644 << 16
         archive.writestr(entry, Path(name).read_bytes())
 PY
-  sha256sum main.js manifest.json styles.css "RELEASE-v$version.md" \
-    "contextforge-$version-source.zip" "contextforge-$version-obsidian.zip" > SHA256SUMS.txt
+  sha256sum --binary main.js manifest.json styles.css "RELEASE-v$version.md" \
+    "token-saver-$version-source.zip" "token-saver-$version-obsidian.zip" > SHA256SUMS.txt
   sha256sum -c SHA256SUMS.txt
 )

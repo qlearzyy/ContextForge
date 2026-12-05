@@ -17,7 +17,7 @@ export function createWasmEncoder(directory: string): EmbeddingEncoder & { dispo
   const dimensions = 384;
   let loaded: ReturnType<typeof load> | undefined;
   async function load() {
-    if (!await hasVerifiedBgeModel(directory)) throw new Error("Install the verified semantic model in ContextForge settings.");
+    if (!await hasVerifiedBgeModel(directory)) throw new Error("Install the verified semantic model in Token Saver settings.");
     const [ort, { Tokenizer }, { default: compressed }] = await Promise.all([
       import("onnxruntime-web/wasm"), import("@huggingface/tokenizers"), import("contextforge:wasm"),
     ]);

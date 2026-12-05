@@ -68,6 +68,7 @@ test("stdio negotiates MCP, advertises exactly seven read-only tools, and reject
   const { connect } = await fixture(t);
   const { client, call, stderr } = await connect();
   assert.equal(client.getServerVersion().name, "contextforge");
+  assert.equal(client.getServerVersion().title, "Token Saver");
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(({ name }) => name).sort(), names);
   assert.ok(tools.every(({ annotations }) => annotations.readOnlyHint && !annotations.openWorldHint));

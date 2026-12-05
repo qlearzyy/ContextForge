@@ -6,11 +6,11 @@ import { WorkerClient } from "./worker-client.js";
 import type { Command, CommandMap, WorkspaceStatus } from "./protocol.js";
 import { defaults, loadSettings } from "./settings.js";
 import type { Settings } from "./settings.js";
-import { ContextForgeView, VIEW_TYPE } from "./view.js";
-import { ContextForgeSettings } from "./settings-tab.js";
+import { TokenSaverView, VIEW_TYPE } from "./view.js";
+import { TokenSaverSettings } from "./settings-tab.js";
 import { checkedModelDirectory, storageRoot } from "./storage.js";
 
-export default class ContextForgePlugin extends Plugin {
+export default class TokenSaverPlugin extends Plugin {
   settings: Settings = defaults;
   status: WorkspaceStatus | null = null;
   revision = 0;
@@ -25,13 +25,13 @@ export default class ContextForgePlugin extends Plugin {
   async onload() {
     this.active = true;
     this.settings = loadSettings(await this.loadData());
-    this.registerView(VIEW_TYPE, (leaf) => new ContextForgeView(leaf, this));
-    this.addRibbonIcon("list-filter", "Open ContextForge", () => {
+    this.registerView(VIEW_TYPE, (leaf) => new TokenSaverView(leaf, this));
+    this.addRibbonIcon("list-filter", "Open Token Saver", () => {
       void this.open().catch((error: unknown) => this.notice(error));
     });
     this.addCommand({ id: "open-sidebar", name: "Open sidebar", callback: () => { void this.open().catch((error: unknown) => this.notice(error)); } });
     this.addCommand({ id: "refresh-index", name: "Refresh index", callback: () => { void this.refresh().catch((error: unknown) => this.notice(error)); } });
-    this.addSettingTab(new ContextForgeSettings(this.app, this));
+    this.addSettingTab(new TokenSaverSettings(this.app, this));
     const changed = (file: TAbstractFile, oldPath?: string) => {
       const markdown = (path: string) => /\.(?:md|markdown)$/i.test(path);
       if (!markdown(file.path) && !(oldPath && markdown(oldPath)) && !("children" in file)) return;
@@ -65,10 +65,10 @@ export default class ContextForgePlugin extends Plugin {
   }
 
   private getClient() {
-    if (!this.active) throw new Error("ContextForge is inactive.");
+    if (!this.active) throw new Error("Token Saver is inactive.");
     if (!this.worker?.alive) {
       const adapter = this.app.vault.adapter;
-      if (!(adapter instanceof FileSystemAdapter)) throw new Error("ContextForge needs a local desktop vault.");
+      if (!(adapter instanceof FileSystemAdapter)) throw new Error("Token Saver needs a local desktop vault.");
       this.worker = new WorkerClient(adapter.getBasePath(), this.app.vault.configDir);
     }
     return this.worker;
@@ -80,14 +80,14 @@ export default class ContextForgePlugin extends Plugin {
   }
 
   installModel() {
-    if (!this.active) throw new Error("ContextForge is inactive.");
+    if (!this.active) throw new Error("Token Saver is inactive.");
     return this.installing ??= this.downloadModel().finally(() => { this.installing = undefined; });
   }
 
   private async downloadModel() {
     try {
       await downloadBgeModel(await checkedModelDirectory(storageRoot), async (url) => {
-        if (!this.active) throw new Error("ContextForge is inactive.");
+        if (!this.active) throw new Error("Token Saver is inactive.");
         const response = await requestUrl({ url, method: "GET", throw: false });
         if (response.status < 200 || response.status >= 300 || !this.active) {
           throw new Error("Model download interrupted or unavailable.");
@@ -115,7 +115,7 @@ export default class ContextForgePlugin extends Plugin {
 
   private views() {
     return this.app.workspace.getLeavesOfType(VIEW_TYPE).map((leaf) => leaf.view)
-      .filter((view): view is ContextForgeView => view instanceof ContextForgeView);
+      .filter((view): view is TokenSaverView => view instanceof TokenSaverView);
   }
 
   async update<K extends keyof Settings>(key: K, value: Settings[K]) {
@@ -189,6 +189,6 @@ export default class ContextForgePlugin extends Plugin {
   }
 
   notice(error: unknown) {
-    new Notice(error instanceof Error ? error.message : "ContextForge could not finish this action.");
+    new Notice(error instanceof Error ? error.message : "Token Saver could not finish this action.");
   }
 }

@@ -1,7 +1,7 @@
 import { ItemView, Notice } from "obsidian";
 import type { WorkspaceLeaf } from "obsidian";
 import type { SectionLocation } from "@contextforge/engine";
-import type ContextForgePlugin from "./plugin.js";
+import type TokenSaverPlugin from "./plugin.js";
 import type { Plan, SearchResult } from "./protocol.js";
 import { modes, parseBudget, presets } from "./settings.js";
 
@@ -27,7 +27,7 @@ function citation({ sourcePath, startLine, endLine, startColumn, endColumn }: Se
   return sourcePath + (startLine ? " · " + (start === end ? "line " + start : "lines " + start + "–" + end) : "");
 }
 
-export class ContextForgeView extends ItemView {
+export class TokenSaverView extends ItemView {
   private queryEl!: HTMLTextAreaElement;
   private budgetEl!: HTMLInputElement;
   private modeEl!: HTMLSelectElement;
@@ -43,9 +43,9 @@ export class ContextForgeView extends ItemView {
   private formRevision = 0;
   private readonly downloads = new Set<string>();
 
-  constructor(leaf: WorkspaceLeaf, private readonly plugin: ContextForgePlugin) { super(leaf); }
+  constructor(leaf: WorkspaceLeaf, private readonly plugin: TokenSaverPlugin) { super(leaf); }
   getViewType() { return VIEW_TYPE; }
-  getDisplayText() { return "ContextForge"; }
+  getDisplayText() { return "Token Saver"; }
   getIcon() { return "list-filter"; }
 
   protected async onOpen() {
@@ -54,7 +54,7 @@ export class ContextForgeView extends ItemView {
     root.empty();
     root.addClass("cf-panel");
     const header = root.createDiv({ cls: "cf-header" });
-    header.createEl("h2", { text: "ContextForge" });
+    header.createEl("h2", { text: "Token Saver" });
     const refresh = header.createEl("button", { text: "Refresh index", attr: { type: "button" } });
     this.indexEl = root.createEl("p", { cls: "cf-status", attr: { role: "status" } });
 
@@ -173,7 +173,7 @@ export class ContextForgeView extends ItemView {
     this.updateButtons();
     try { await action(); }
     catch (error) {
-      const message = error instanceof Error ? error.message : "ContextForge could not finish this action.";
+      const message = error instanceof Error ? error.message : "Token Saver could not finish this action.";
       this.setMessage(message, true);
     } finally { this.busy = false; this.updateButtons(); }
   }
@@ -215,7 +215,7 @@ export class ContextForgeView extends ItemView {
   private saveFile(context: string) {
     const url = URL.createObjectURL(new Blob([context], { type: "text/markdown;charset=utf-8" }));
     this.downloads.add(url);
-    const anchor = this.contentEl.createEl("a", { href: url, attr: { download: "contextforge-context.md" } });
+    const anchor = this.contentEl.createEl("a", { href: url, attr: { download: "token-saver-context.md" } });
     anchor.click();
     anchor.remove();
     window.setTimeout(() => {
@@ -300,10 +300,10 @@ export class ContextForgeView extends ItemView {
   private renderMcp(root: HTMLElement) {
     const details = root.createEl("details", { cls: "cf-mcp" });
     details.createEl("summary", { text: "Connect an AI agent through MCP" });
-    details.createEl("p", { text: "Copy the settings for this vault into a ContextForge MCP JSON file. Save it somewhere you control." });
+    details.createEl("p", { text: "Copy the settings for this vault into a Token Saver MCP JSON file. Save it somewhere you control." });
     const copy = details.createEl("button", { text: "Copy vault MCP settings", attr: { type: "button" } });
     details.createEl("p", { text: "In Codex, Claude Code, or Cursor add a local stdio server with this launch command and your file paths." });
-    details.createEl("pre", { cls: "cf-text", text: "node <ContextForge>/packages/mcp/bin/contextforge-mcp.js --config <vault-settings.json>" });
+    details.createEl("pre", { cls: "cf-text", text: "node <checkout>/packages/mcp/bin/token-saver-mcp.js --config <vault-settings.json>" });
     this.registerDomEvent(copy, "click", () => {
       void this.withAction(async () => {
         const revision = this.plugin.revision;

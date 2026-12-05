@@ -1,6 +1,6 @@
 import { lstat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { bgeArtifactPaths } from "@contextforge/engine/model";
 
 export const storageRoot = join(homedir(), ".contextforge", "obsidian");
@@ -16,9 +16,13 @@ export const cacheFiles = ["contextforge-index.json", "contextforge-embeddings.b
 export async function checkStorage(root: string, directory: string, files: readonly string[]) {
   const appParent = dirname(dirname(root));
   for (const file of files) {
-    const parts = relative(appParent, join(directory, file)).split(sep);
-    if (parts[0] !== ".contextforge" || parts.some((part) => !part || part === "..")) {
-      throw new Error("ContextForge storage is outside the expected application directory.");
+    const target = join(directory, file);
+    const fromRoot = relative(root, target);
+    const parts = relative(appParent, target).split(sep);
+    if (!fromRoot || isAbsolute(fromRoot) || fromRoot.split(sep)[0] === ".." ||
+      parts[0] !== ".contextforge" || parts[1] !== "obsidian" ||
+      parts.some((part) => !part || part === "..")) {
+      throw new Error("Token Saver storage is outside the expected application directory.");
     }
     let path = appParent;
     for (const [index, part] of parts.entries()) {
@@ -28,7 +32,7 @@ export async function checkStorage(root: string, directory: string, files: reado
         const permissible = index === parts.length - 1
           ? info.isFile() && info.nlink === 1
           : info.isDirectory();
-        if (!permissible) throw new Error("ContextForge storage contains a redirected or invalid path.");
+        if (!permissible) throw new Error("Token Saver storage contains a redirected or invalid path.");
       } catch (error) {
         if (error instanceof Error && "code" in error && error.code === "ENOENT") break;
         throw error;

@@ -23,7 +23,7 @@ if (typeof self !== "undefined") {
       !("vaultRoot" in options) || typeof options.vaultRoot !== "string" ||
       !("configDir" in options) || typeof options.configDir !== "string" ||
       !("storageRoot" in options) || typeof options.storageRoot !== "string") {
-      throw new Error("Missing ContextForge worker configuration.");
+      throw new Error("Missing Token Saver worker configuration.");
     }
     startWorker({ vaultRoot: options.vaultRoot, configDir: options.configDir, storageRoot: options.storageRoot }, {
       subscribe: (listener) => parentPort.on("message", listener),

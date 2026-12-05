@@ -11,7 +11,7 @@ import {
 import type { SemanticRanking } from "@contextforge/engine";
 
 const help = [
-  "Usage: contextforge <command> [options]",
+  "Usage: token-saver <command> [options]",
   "",
   "  index                   Index Markdown and report cache activity",
   "  stats                   Refresh the index and display its statistics",
@@ -132,7 +132,7 @@ async function main(): Promise<void> {
   if (setupModel) {
     if (positionals.length !== 1 || positionals[0] !== "download" ||
       Object.keys(values).some((flag) => flag !== "model-dir")) {
-      throw new Error("Usage: contextforge model download [--model-dir <path>]");
+      throw new Error("Usage: token-saver model download [--model-dir <path>]");
     }
     process.stdout.write(JSON.stringify(await downloadBgeModel(modelDirectory), null, 2) + "\n");
     return;
@@ -246,6 +246,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write("ContextForge: " + (error instanceof Error ? error.message : String(error)) + "\n");
+  process.stderr.write("Token Saver: " + (error instanceof Error ? error.message : String(error)) + "\n");
   process.exitCode = 1;
 });

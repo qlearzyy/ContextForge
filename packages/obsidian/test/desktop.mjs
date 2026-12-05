@@ -136,8 +136,11 @@ try {
     if (trust) { trust.click(); return true; }
     return Boolean(app.plugins.plugins.contextforge);
   })()`));
-  await until("plugin activation", () => js("Boolean(app.plugins.plugins.contextforge)"));
-  await js("app.plugins.plugins.contextforge.open()");
+  await until("plugin activation and legacy settings", () =>
+    js("app.plugins.plugins.contextforge?.settings.tokenBudget === 600"));
+  assert.equal(await js("app.plugins.plugins.contextforge.manifest.name"), "Token Saver");
+  await until("legacy command registration", () => js("Boolean(app.commands.commands['contextforge:open-sidebar'])"));
+  assert.equal(await js("app.commands.executeCommandById('contextforge:open-sidebar')"), true);
   await until("sidebar", () => js("Boolean(document.querySelector('.cf-panel'))"));
   const memBefore = await js("process.getProcessMemoryInfo()");
   const pluginOpenMs = performance.now() - pluginCold;
@@ -264,7 +267,7 @@ try {
   await mkdir(downloads);
   await cdp("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
   await js('Array.from(document.querySelectorAll(".cf-panel button")).find(el => el.textContent === "Export Markdown").click()');
-  const downloaded = await until("Markdown download", () => readFile(join(downloads, "contextforge-context.md"), "utf8").catch(() => undefined));
+  const downloaded = await until("Markdown download", () => readFile(join(downloads, "token-saver-context.md"), "utf8").catch(() => undefined));
   const expectedExport = await js(`app.plugins.plugins.contextforge.run("search", {
     query: "queue recovery", mode: ${JSON.stringify(hasModel ? "hybrid" : "keyword")},
     preset: "balanced", budget: 600,

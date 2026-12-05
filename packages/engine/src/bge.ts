@@ -26,7 +26,7 @@ export function createBgeEncoder(directory: string, threads = 2): EmbeddingEncod
 
   async function load() {
     if (!await hasVerifiedBgeModel(modelDirectory)) {
-      throw new Error("Missing or invalid local model files. Run contextforge model download.");
+      throw new Error("Missing or invalid local model files. Run token-saver model download.");
     }
     const { pipeline } = await import("@huggingface/transformers");
     return pipeline("feature-extraction", modelDirectory, {

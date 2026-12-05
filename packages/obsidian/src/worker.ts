@@ -117,7 +117,7 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
           await encoder?.dispose();
           encoder = undefined;
           state.semantic = undefined;
-          throw new Error("Semantic search is unavailable. Verify or install the model in ContextForge settings, or use Keyword.");
+          throw new Error("Semantic search is unavailable. Verify or install the model in Token Saver settings, or use Keyword.");
         }
       }
       const result = state.ranker.search(plan.query, {
@@ -190,8 +190,8 @@ export function startWorker({ vaultRoot, configDir, storageRoot: base }: WorkerO
       catch (error) {
         // Only fixed, operator-facing errors cross the boundary.
         const message = error instanceof Error ? error.message : "";
-        const safe = /^(?:Vault (?:must|location)|Index refresh|Semantic search|Model verification|Notes changed|MCP configuration|ContextForge storage)/.test(message);
-        reply = { id: request.id, error: safe ? message : "ContextForge could not finish this action. Check local disk access and try again." };
+        const safe = /^(?:Vault (?:must|location)|Index refresh|Semantic search|Model verification|Notes changed|MCP configuration|Token Saver storage)/.test(message);
+        reply = { id: request.id, error: safe ? message : "Token Saver could not finish this action. Check local disk access and try again." };
       }
       channel.send(reply);
     });

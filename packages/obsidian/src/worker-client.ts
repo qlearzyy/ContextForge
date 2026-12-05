@@ -25,27 +25,27 @@ export class WorkerClient {
       else job.resolve(reply.result);
     });
     this.worker.addEventListener("error", () => {
-      this.fail("The ContextForge worker stopped. Try again or check the desktop app version.");
+      this.fail("The Token Saver worker stopped. Try again or check the desktop app version.");
     });
     try { this.worker.postMessage({ vaultRoot, configDir, storageRoot }); }
     catch (error) { this.close(); throw error; }
   }
 
   request<K extends Command>(command: K, settings: Settings, payload: CommandMap[K]["payload"]): Promise<CommandMap[K]["result"]> {
-    if (!this.alive) return Promise.reject(new Error("ContextForge is closed."));
+    if (!this.alive) return Promise.reject(new Error("Token Saver is closed."));
     return new Promise((resolve, reject) => {
       const id = ++this.sequence;
       this.pending.set(id, { resolve: (value) => resolve(value as CommandMap[K]["result"]), reject });
       try { this.worker.postMessage({ id, command, settings, payload }); }
       catch (error) {
         this.pending.delete(id);
-        reject(error instanceof Error ? error : new Error("Could not send request to ContextForge."));
+        reject(error instanceof Error ? error : new Error("Could not send request to Token Saver."));
       }
     });
   }
 
   close() {
-    this.fail("ContextForge is closed.");
+    this.fail("Token Saver is closed.");
   }
 
   private fail(message: string) {

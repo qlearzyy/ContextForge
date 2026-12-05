@@ -105,7 +105,7 @@ for (const filename of [...new Set([...Object.keys(built.metafile.inputs), ...Ob
 const ortNotices = await Promise.all(["LICENSE", "ThirdPartyNotices"].map((name) =>
   readText(new URL("./notices/onnxruntime-" + name + ".txt", import.meta.url))));
 const projectLicense = await readText(new URL("../../LICENSE", import.meta.url));
-const notices = ["ContextForge", projectLicense, "ONNX Runtime Web 1.31.1 and its WebAssembly dependencies", ...ortNotices,
+const notices = ["Token Saver", projectLicense, "ONNX Runtime Web 1.31.1 and its WebAssembly dependencies", ...ortNotices,
   ...[...licenses.values()].filter(Boolean)].join("\n\n");
 const main = join(dist, "main.js");
 await writeFile(main, await readText(main) + "\n/*! Bundled third-party notices\n" + notices.replace(/\*\//g, "* /") + "\n*/\n");
