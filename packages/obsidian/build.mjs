@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -90,14 +90,16 @@ const built = await build({
 });
 
 const licenses = new Map();
+const noticeNames = ["license", "license.md", "license.txt", "notice", "thirdpartynotices.txt"];
 for (const filename of [...new Set([...Object.keys(built.metafile.inputs), ...Object.keys(worker.metafile.inputs)])].sort()) {
   const packageDir = filename.replace(/\\/g, "/").match(/^(.*\/node_modules\/((?:@[^/]+\/)?[^/]+))\//);
+  if (filename.startsWith("contextforge-ranks:")) continue;
   if (!packageDir || licenses.has(packageDir[1])) continue;
-  const texts = [];
-  for (const name of ["LICENSE", "LICENSE.md", "LICENSE.txt", "NOTICE", "ThirdPartyNotices.txt"]) {
-    try { texts.push(await readText(join(packageDir[1], name))); }
-    catch (error) { if (error.code !== "ENOENT") throw error; }
-  }
+  // npm packages use both uppercase and lowercase license filenames.
+  const entries = (await readdir(packageDir[1], { withFileTypes: true }))
+    .filter((entry) => entry.isFile()).map((entry) => entry.name).sort();
+  const notices = noticeNames.flatMap((name) => entries.filter((entry) => entry.toLowerCase() === name));
+  const texts = await Promise.all(notices.map((name) => readText(join(packageDir[1], name))));
   licenses.set(packageDir[1], texts.length ? packageDir[2] + "\n" + texts.join("\n") : "");
 }
 const ortNotices = await Promise.all(["LICENSE", "ThirdPartyNotices"].map((name) =>
